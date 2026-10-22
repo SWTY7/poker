@@ -341,6 +341,15 @@ oracle to check against.
   interface cannot lower, so every gain came from long runs. Untested lead for later: r6c's long-run gains
   may matter more at hold'em's 200k-400k iterations than the short toy cells suggest; testing it there needs
   a new record, because it did not pass the toy gate.
+- r6c in hold'em (2026-10-23, record `docs/decisions/2026-10-23-rsi-r6c-holdem.md`): trained at 20 bb, 200k
+  iterations, same settings and seed as the b-discount blueprint. Head-to-head against b-discount: +22.4 +/-
+  4.2 bb/100 (lower bound 15.5), fresh retest +15.9 +/- 4.2 (lower bound 9.0): passes the Phase 2 rule.
+  Training seeds 2 and 3: +17.5 and +22.2. Against the default-rule blueprint (seed 20260919, context only,
+  not logged): +39.7 +/- 4.4. 10 bb push/fold vs b-discount's file: strict agreement 0.420 -> 0.491, lenient
+  0.876 -> 0.858 (drop 0.018, just inside the 0.02 limit). Caveats: r6c failed the toy gate (Kuhn at 100
+  iterations 1.14) and that stays recorded; its eager per-iteration sweep made training about 4x slower
+  (881 s vs 215 s at 200k); not tested at 400k, other depths, or against PsychBot/HeuristicBot.
+  **Nothing is shipped.**
 
 ## Deploying
 
