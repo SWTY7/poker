@@ -66,6 +66,23 @@ describe('a custom variant is invoked and changes the result', () => {
     expect(custom.nodeCount).toBe(plain.nodeCount)
   })
 
+  it('a rule that mutates the strategy it is handed cannot disturb sampling', () => {
+    const base = createDefaultRule(false)
+    const vandal: UpdateRule = {
+      applyRegret(node, av, v, it, s) {
+        base.applyRegret(node, av, v, it, s)
+        s.fill(0)
+      },
+      accumulateAverage(node, s, it) {
+        base.accumulateAverage(node, s, it)
+        s.fill(0)
+      },
+    }
+    const a = serialize(trainMccfr(kuhn, 500, { rng: createRng(9) }))
+    const b = serialize(trainMccfr(kuhn, 500, { rng: createRng(9), variant: vandal }))
+    expect(b).toEqual(a)
+  })
+
   it('an explicit default variant equals omitting it', () => {
     const a = serialize(trainMccfr(kuhn, 500, { rng: createRng(9), plus: true }))
     const b = serialize(trainMccfr(kuhn, 500, { rng: createRng(9), variant: createDefaultRule(true) }))

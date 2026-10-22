@@ -134,7 +134,7 @@ function walk<State>(
     // This is where the average strategy is accumulated, because this pass is
     // the one that visits this information set in proportion to how often it
     // is actually reached.
-    rule.accumulateAverage(node, strategy, t)
+    rule.accumulateAverage(node, strategy.slice(), t)
     const index = sampleIndex(strategy, rng)
     return walk(game, game.apply(state, actions[index]), player, nodes, rng, rule, t)
   }
@@ -149,7 +149,7 @@ function walk<State>(
   // No reach weighting: the sampling already visited this information set in
   // proportion to the opponent and chance reach that vanilla CFR has to
   // multiply in by hand. Putting it in as well would count it twice.
-  rule.applyRegret(node, actionValues, value, t, strategy)
+  rule.applyRegret(node, actionValues, value, t, strategy.slice())
 
   return value
 }

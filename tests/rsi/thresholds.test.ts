@@ -6,7 +6,8 @@ describe('protocol', () => {
     expect(Object.values(PROTOCOL).every((v) => v === null)).toBe(true)
   })
   it('loads unlocked without requireLocked', () => {
-    expect(loadProtocol()).toBe(PROTOCOL)
+    expect(loadProtocol(false)).toBe(PROTOCOL)
+    expect(() => loadProtocol()).toThrow(/not locked/)
   })
   it('throws when requireLocked and any field is null', () => {
     expect(() => loadProtocol(true)).toThrow(/not locked/)

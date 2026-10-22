@@ -8,7 +8,11 @@ export interface MccfrNode {
 /**
  * The two update rules of sampled CFR, made swappable. Hooks mutate the node
  * in place and must not draw from the RNG (the draw order is part of the
- * contract). `iteration` is 1-based.
+ * contract). `iteration` is 1-based. The `strategy` argument is a copy, so a
+ * rule may scribble on it without disturbing sampling.
+ *
+ * Note: `MccfrOptions.plus` is ignored when a `variant` is given; the rule
+ * owns its own regret flooring.
  */
 export interface UpdateRule {
   /**

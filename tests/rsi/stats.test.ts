@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ciLowerBound, holmAdjust, holmThresholds, normalCdf, normalInverse, pairedDifference, requiredPairs, wilsonInterval } from '../../rsi/harness/stats'
+import { ciLowerBound, holmAdjust, holmThresholds, holmZThresholds, promoteDecision, requiredPairsHalfWidth, requiredPairsPower,normalCdf, normalInverse, pairedDifference, requiredPairs, wilsonInterval } from '../../rsi/harness/stats'
 
 describe('stats', () => {
   it('wilson 50/100 at z=1.96', () => {
@@ -27,6 +27,37 @@ describe('stats', () => {
     expect(requiredPairs(10, 5, 2)).toBe(16)
     expect(requiredPairs(10, 5, 1.96)).toBe(16)
     expect(requiredPairs(10, 3, 2)).toBe(45)
+  })
+  it('half-width pairs is the old requiredPairs', () => {
+    expect(requiredPairsHalfWidth(10, 3, 2)).toBe(45)
+  })
+  it('power-aware pairs: sigma 10, margin 5, alpha .05 one-sided, 80% power', () => {
+    // ((1.644854 + 0.841621) * 10 / 5)^2 = 24.73 -> 25; the half-width formula would say 11.
+    expect(requiredPairsPower(10, 5, 1.644854, 0.841621)).toBe(25)
+    expect(requiredPairsHalfWidth(10, 5, 1.644854)).toBe(11)
+  })
+  it('holm z thresholds, m=4 alpha=.05', () => {
+    const z = holmZThresholds(4, 0.05)
+    expect(z[0]).toBeCloseTo(2.241403, 4)
+    expect(z[1]).toBeCloseTo(2.128045, 4)
+    expect(z[2]).toBeCloseTo(1.959964, 4)
+    expect(z[3]).toBeCloseTo(1.644854, 4)
+  })
+  it('promoteDecision uses the lower bound against the margin', () => {
+    const diff = { mean: 3, se: 1, n: 100 }
+    const r = promoteDecision(diff, 1.96, 1)
+    expect(r.promote).toBe(true)
+    expect(r.lowerBound).toBeCloseTo(1.04, 10)
+    expect(promoteDecision(diff, 2.241403, 1).promote).toBe(false)
+    expect(promoteDecision(diff, 1.96, 1.05).promote).toBe(false)
+  })
+  it('wilson validates inputs', () => {
+    expect(() => wilsonInterval(5, 0, 1.96)).toThrow()
+    expect(() => wilsonInterval(-1, 10, 1.96)).toThrow()
+    expect(() => wilsonInterval(11, 10, 1.96)).toThrow()
+    expect(() => wilsonInterval(1.5, 10, 1.96)).toThrow()
+    expect(() => wilsonInterval(5, 10, NaN)).toThrow()
+    expect(() => wilsonInterval(5, 10, -1)).toThrow()
   })
   it('normal cdf and inverse', () => {
     expect(normalCdf(0)).toBeCloseTo(0.5, 7)

@@ -18,8 +18,8 @@ export const PROTOCOL: Protocol = {
 
 export type LockedProtocol = { [K in keyof Protocol]: number }
 
-/** Returns the protocol; with requireLocked, throws if any field is still null. */
-export function loadProtocol(requireLocked = false, protocol: Protocol = PROTOCOL): Protocol | LockedProtocol {
+/** Returns the protocol; requireLocked defaults to true, so unlocked placeholders throw unless a caller opts out explicitly. With requireLocked, throws if any field is still null. */
+export function loadProtocol(requireLocked = true, protocol: Protocol = PROTOCOL): Protocol | LockedProtocol {
   if (requireLocked) {
     const unset = Object.entries(protocol)
       .filter(([, v]) => v === null)

@@ -4,6 +4,8 @@ import { leduc } from '../src/gto/leduc'
 import type { BlueprintFile } from '../src/gto/holdem/blueprint'
 import { cfrTrainer, exploitCurve, mccfrTrainer, SEEDS, type Curve, type Trainer } from '../rsi/oracle/exploit-curve'
 import { pushFoldScore } from '../rsi/oracle/pushfold'
+import { createDcfrRule } from '../src/gto/variants/reference/dcfr'
+import { createLinearRule } from '../src/gto/variants/reference/linear'
 
 /**
  * RSI oracle rung. Writes rsi/baselines/oracle-baseline.json.
@@ -19,6 +21,8 @@ const CONFIGS: { name: string; trainer: Trainer; sampled: boolean }[] = [
   { name: 'cfr-plus-linear', trainer: cfrTrainer({ plus: true, linearAveraging: true }), sampled: false },
   { name: 'mccfr-plus-false', trainer: mccfrTrainer({ plus: false }), sampled: true },
   { name: 'mccfr-plus-true', trainer: mccfrTrainer({ plus: true }), sampled: true },
+  { name: 'mccfr-dcfr-1.5-0-2', trainer: mccfrTrainer({ variant: () => createDcfrRule(1.5, 0, 2) }), sampled: true },
+  { name: 'mccfr-linear', trainer: mccfrTrainer({ variant: () => createLinearRule(false) }), sampled: true },
 ]
 
 export default function main(args: string[]): void {

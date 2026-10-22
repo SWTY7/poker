@@ -28,7 +28,9 @@ export function normalInverse(p: number): number {
 
 /** Wilson score interval for a binomial proportion. */
 export function wilsonInterval(successes: number, n: number, z: number): [number, number] {
-  if (n <= 0) throw new RangeError('n must be positive')
+  if (!Number.isInteger(n) || n <= 0) throw new RangeError('n must be a positive integer')
+  if (!Number.isInteger(successes) || successes < 0 || successes > n) throw new RangeError('successes must be an integer in [0, n]')
+  if (!Number.isFinite(z) || z < 0) throw new RangeError('z must be finite and non-negative')
   const p = successes / n
   const z2 = z * z
   const denom = 1 + z2 / n
@@ -77,7 +79,35 @@ export function holmAdjust(pvalues: readonly number[]): number[] {
   return adjusted
 }
 
-/** Pairs needed so that z * sigma / sqrt(n) <= margin. */
-export function requiredPairs(sigma: number, margin: number, z: number): number {
+/**
+ * Pairs needed so that z * sigma / sqrt(n) <= margin, i.e. the CI half-width
+ * equals the margin. If the true effect equals `margin` this gives only ~50%
+ * power (the estimate falls below the margin half the time). Use
+ * requiredPairsPower for a real power target.
+ */
+export function requiredPairsHalfWidth(sigma: number, margin: number, z: number): number {
   return Math.ceil(((z * sigma) / margin) ** 2)
+}
+
+/** @deprecated misleading name; same as requiredPairsHalfWidth (~50% power at the effect). */
+export const requiredPairs = requiredPairsHalfWidth
+
+/** Pairs needed to detect a true effect of `margin` with one-sided level zAlpha and power zPower: ((zAlpha+zPower) sigma / margin)^2. */
+export function requiredPairsPower(sigma: number, margin: number, zAlpha: number, zPower: number): number {
+  return Math.ceil((((zAlpha + zPower) * sigma) / margin) ** 2)
+}
+
+/** Holm step-down critical z values (one-sided) for ranks k = 0..m-1: z_{1 - alpha/(m-k)}. */
+export function holmZThresholds(m: number, alpha: number): number[] {
+  return holmThresholds(m, alpha).map((a) => normalInverse(1 - a))
+}
+
+/**
+ * Promotion rule for one candidate versus the incumbent, with Holm's z already
+ * chosen by the caller (`z`, from holmZThresholds for the candidate's rank).
+ * Promote only if the one-sided lower bound mean - z*se clears `minMargin`.
+ */
+export function promoteDecision(diff: PairedDifference, z: number, minMargin: number): { promote: boolean; lowerBound: number } {
+  const lowerBound = ciLowerBound(diff.mean, diff.se, z)
+  return { promote: lowerBound > minMargin, lowerBound }
 }

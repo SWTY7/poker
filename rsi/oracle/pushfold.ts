@@ -6,7 +6,7 @@ import { solvePushFold } from '../../src/gto/holdem/pushfold-solver'
  * Agreement of a heads-up blueprint with the exact push/fold solution.
  *
  * Mapping. The blueprint's first decision (small blind, key `0|<class>|`) has
- * actions f, c, h, p, a = fold, limp, raise to 2bb, raise to 3.5bb, all-in.
+ * actions f, c, h, p, a = fold, limp, raise to 2bb, raise to 3bb (pot-size), all-in.
  * Push/fold only has fold or shove. We therefore compare the exact shove
  * probability with the blueprint's:
  *   - "allin": P(a). Strict reading; limps and small raises count as non-shove.
