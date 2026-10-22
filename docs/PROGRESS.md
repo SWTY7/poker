@@ -332,6 +332,15 @@ oracle to check against.
   0.9272 (`candidates/r4d.ts`, 5/6 cells better), the others 0.96-1.01. Every idea helped the long runs
   (Kuhn 10k, Leduc 1k/5k) and hurt a short one (usually Kuhn 1k). Round 2's per-node Kuhn gains did not
   reproduce on round 4's seeds, so per-cell results at 10 seeds swing by about +/-0.1. b-discount stays.
+- RSI rounds 5 and 6 (2026-10-23, record `docs/decisions/2026-10-23-rsi-rounds5plus.md`): eight more
+  candidates built on the round 4 near-misses. No promotion, so the stop rule (two rounds in a row) ended the
+  search; b-discount stays the champion. Closest: `candidates/r6c.ts` (squared regret matching, linear
+  averaging, an early negative-regret discount) reached geomean 0.8882 with Kuhn 10k at 0.70 and Leduc 5k at
+  0.76, but Kuhn 100 was 1.14, over the locked 1.10 cap; `r6a.ts` 0.9121 and `r6b.ts` 0.9174 passed the cap
+  but missed 0.90. A round 5 diagnosis: the 100-iteration cells sit at a sampling-noise floor this rule
+  interface cannot lower, so every gain came from long runs. Untested lead for later: r6c's long-run gains
+  may matter more at hold'em's 200k-400k iterations than the short toy cells suggest; testing it there needs
+  a new record, because it did not pass the toy gate.
 
 ## Deploying
 
