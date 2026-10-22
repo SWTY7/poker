@@ -1,6 +1,8 @@
 # RSI protocol for the GTO layer (0e)
 
-Status: **PROPOSED, not accepted.** Nothing in `rsi/` has been run as an experiment. Accepting this record locks the numbers below; they are not changed after seeing results. Phase 1 numbers (section 2) are firm. Phase 2+ numbers (section 3) are provisional and get re-locked in a new record after Phase 1.
+Status: **Section 2 (Phase 1) ACCEPTED by sunwoo on 2026-10-22 and locked.** The numbers in section 2 are not changed after seeing results; a change needs a new record. **Section 3 (Phase 2+) stays PROPOSED**; it gets re-locked in a new record after Phase 1. Nothing in `rsi/` had been run as an experiment before this acceptance.
+
+Implementation notes added at lock time: the scorer reads these constants from `rsi/harness/phase1.ts`, a frozen file changed only by a human commit. The held-out game lives under `rsi/heldout/` and proposers are told not to read it; this is an honour rule, the guard does not stop reading. Proposers may run the scorer in `select` mode (selection seeds) only; held-out and fresh re-test seeds are run by the main thread.
 
 Plan: `plans/rsi-solver.md`. Measurements behind these numbers: `rsi/notes/timing.md`, `rsi/baselines/oracle-baseline.json`.
 
