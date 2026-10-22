@@ -182,7 +182,6 @@
   --row-rule: #4a3c1f;
   --row-title: #efe3c3;
   --row-act: #d9b25a;
-
   /* Seat plates are dark leather in both modes; their text is tested against them. */
   --seat-plate-1: #2a2420;
   --seat-plate-2: #120f0c;
@@ -191,8 +190,6 @@
   --seat-plate-stack: #e8c470;
   --seat-plate-sub: #cfc4a8;
 }
-
-/* --- light: bright casino floor, brighter baize, grey leather -------------- */
 
 :root[data-theme='realistic'][data-mode='light'] {
   color-scheme: light;
@@ -313,7 +310,6 @@
 
   /* Seat plates are dark leather in both modes; their text is tested against them. */
   --seat-plate-1: #2a2420;
-  --seat-plate-2: #120f0c;
   --seat-plate-edge: #6b5426;
   --seat-plate-name: #f2e6c4;
   --seat-plate-stack: #e8c470;
@@ -322,8 +318,6 @@
 
 /* --- the table: baize in a padded rail ------------------------------------ */
 
-/* One element, ten layers. The first seven are the baize and are clipped to the
-   inside of the rail; the last three are the rail and fill the whole oval
    (the border is transparent, so the rail shows through it). */
 :root[data-theme='realistic'] .felt::after {
   border-color: transparent;
@@ -766,7 +760,6 @@
    piles, and your dock. Structure and positions stay in layout-round.css (seats
    are still placed by --seat and --seats); this block only paints and sizes.
    Mockup: design/realistic-table.html. Colours are the Realistic palette.
-   Two plate shapes: from 821px wide a horizontal plate with the portrait on
    the left; on a phone a round brass-ringed portrait over a small plate.
    ========================================================================== */
 
