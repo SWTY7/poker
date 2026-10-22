@@ -8,6 +8,7 @@
   "frozen": [
     "rsi/harness/**",
     "rsi/oracle/**",
+    "rsi/heldout/**",
     "rsi/baselines/**",
     "scripts/rsi-*.ts",
     "scripts/compare-blueprints.ts",
