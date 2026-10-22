@@ -315,6 +315,17 @@ oracle to check against.
   under this rule, and `afterIteration` walks every node each iteration (fine on toys, costly at hold'em
   scale). Phase 2+ needs a new accepted record. Drift check: oracle rerun matches
   `rsi/baselines/oracle-baseline.json` exactly (2026-10-22).
+- RSI Phase 2 (hold'em transfer test, 2026-10-23; record `docs/decisions/2026-10-23-rsi-phase2.md`, accepted).
+  The Phase 1 rule, in lazy form (`src/gto/variants/lazy-discount.ts`, equal to the eager rule to ~1e-14 on
+  Kuhn and Leduc), trained a 20 bb blueprint (200k iterations, 8 buckets, same settings as the shipped
+  trainer) against the default rule, then played 12,000 duplicate pairs (`scripts/rsi-h2h.ts`). First stage
+  +14.2 +/- 4.8 bb/100 (lower bound 6.3); fresh retest +13.2 +/- 4.8 (lower bound 5.4): both pass the locked
+  rule (>= 10 bb/100 and bound above 0). Not in the record, added as a robustness check: training seeds 2
+  and 3 gave +12.9 and +17.7 bb/100, so the lead is not one lucky training run. 10 bb push/fold agreement did
+  not drop (strict 0.402 -> 0.420, lenient 0.888 -> 0.876, limit 0.02). Limits: one stack depth, one
+  abstraction, head-to-head against the default blueprint only (not tested against PsychBot or
+  HeuristicBot), 200k iterations (the shipped files use 400k; the gain may shrink with more training).
+  **Nothing is shipped**: retraining and replacing `blueprint-*.json` is a separate PR and your decision.
 
 ## Deploying
 

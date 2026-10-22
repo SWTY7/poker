@@ -39,7 +39,7 @@ export default function main(args: string[]): void {
   console.log(`training ${arm} ${iterations} iterations at ${stack}bb, ${options.buckets} buckets -> ${outFile}`)
   const started = Date.now()
   const game = abstractHoldem(options)
-  const rng = createRng(20260919)
+  const rng = createRng(args[4] ? Number(args[4]) : 20260919)
 
   let visitsOf: (key: string) => number
   let result: ReturnType<typeof trainMccfr>
