@@ -303,6 +303,18 @@ oracle to check against.
 - `holdem/pushfold.ts` / `pushfold-solver.ts`: heads-up push/fold solved exactly (338 information sets,
   real cards, checked against published charts) — the one corner of hold'em small enough to solve without
   any abstraction at all.
+- RSI experiment, Phase 1 (toy games only, 2026-10-22; protocol `docs/decisions/2026-10-22-rsi-protocol.md`,
+  plan `plans/rsi-solver.md`, ledger `rsi/ledger.jsonl`). `trainMccfr` takes an optional `UpdateRule`
+  (`src/gto/variants/`); the default is bit-identical (golden files). Three rounds of four Claude-written
+  candidates were scored by exact exploitability on Kuhn and Leduc, plus a held-out Liar's Dice game.
+  Round 1 promoted `candidates/b-discount.ts` (CFR+ floor, strategy sum scaled by (t/(t+1))^1.5 and regrets
+  by t^3/(t^3+1) each iteration): fresh 10-seed retest geomean ratio 0.8877 vs the default (about 11% lower
+  exploitability; Leduc at 100 iterations was 4.8% worse). Rounds 2 and 3 found nothing better (best 0.9225),
+  so the stop rule ended the run. This is a DCFR-style variant, not a new algorithm; it says nothing about
+  hold'em and is **not wired into any shipped blueprint**. Caveats: `MccfrResult.weight` would be discounted
+  under this rule, and `afterIteration` walks every node each iteration (fine on toys, costly at hold'em
+  scale). Phase 2+ needs a new accepted record. Drift check: oracle rerun matches
+  `rsi/baselines/oracle-baseline.json` exactly (2026-10-22).
 
 ## Deploying
 

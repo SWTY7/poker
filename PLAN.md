@@ -68,10 +68,10 @@ Decisions (sunwoo): Career = Cash game + World Tour. The Local/Regional/National
 - [ ] c1  - [ ] c2  - [ ] c3
 Gate: `bash scripts/check.sh` on each lane branch; reviewers say ready.
 
-## RSI experiment on the GTO layer (2026-10-22, draft, waiting for sunwoo's approval; full plan `plans/rsi-solver.md`)
+## RSI experiment on the GTO layer (2026-10-22; Phase 0 and 1 approved and run, Phase 2+ NOT approved; full plan `plans/rsi-solver.md`)
 Frozen harness, ladder of scorers (oracle, proxy, head-to-head), pre-registered promotion rule. No run before the protocol decision record is committed.
-- [ ] 0a timing and noise measurement (haiku)  - [ ] 0b harness skeleton + guard (sonnet)  - [ ] 0c variant plugin + bit-identical test (sonnet)  - [ ] 0d oracle rung + baselines (sonnet)  - [ ] 0e protocol decision record (sunwoo approves)
-- [ ] Phase 1 toy-game RSI (1a held-out game, 1b four proposers per round, 1c score, 1d review)
+- [x] 0a timing and noise  - [x] 0b harness skeleton + guard  - [x] 0c variant plugin + bit-identical test  - [x] 0d oracle rung + baselines  - [x] 0e protocol decision record (section 2 accepted and locked; section 3 still proposed)
+- [x] 1a held-out game, 1c scorer  - [x] 1b/1c rounds 1-3: round 1 promoted `b-discount` (select 0.8399, held-out 0.7228, retest 0.8877); rounds 2 and 3 no promotion (best 0.9225), stop rule hit  - [x] 1d fresh review (ready; drift check gap closed by oracle rerun)  - [x] result in docs/PROGRESS.md; toy games only, says nothing about hold'em
 - [ ] Phase 2 knob search on hold'em  - [ ] Phase 3 exploiter loop  - [ ] Phase 4 structural edits  - [ ] Phase 5 ship decision (human)
 
 ## To do
