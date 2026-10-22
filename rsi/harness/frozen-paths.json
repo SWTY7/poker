@@ -1,0 +1,11 @@
+{
+  "frozen": [
+    "rsi/harness/**",
+    "src/gto/exploitability.ts",
+    "src/gto/kuhn.ts",
+    "src/gto/leduc.ts",
+    "src/gto/holdem/pushfold-solver.ts",
+    "tests/**"
+  ],
+  "exempt": ["tests/rsi-variants/**"]
+}
