@@ -68,6 +68,12 @@ Decisions (sunwoo): Career = Cash game + World Tour. The Local/Regional/National
 - [ ] c1  - [ ] c2  - [ ] c3
 Gate: `bash scripts/check.sh` on each lane branch; reviewers say ready.
 
+## RSI experiment on the GTO layer (2026-10-22, draft, waiting for sunwoo's approval; full plan `plans/rsi-solver.md`)
+Frozen harness, ladder of scorers (oracle, proxy, head-to-head), pre-registered promotion rule. No run before the protocol decision record is committed.
+- [ ] 0a timing and noise measurement (haiku)  - [ ] 0b harness skeleton + guard (sonnet)  - [ ] 0c variant plugin + bit-identical test (sonnet)  - [ ] 0d oracle rung + baselines (sonnet)  - [ ] 0e protocol decision record (sunwoo approves)
+- [ ] Phase 1 toy-game RSI (1a held-out game, 1b four proposers per round, 1c score, 1d review)
+- [ ] Phase 2 knob search on hold'em  - [ ] Phase 3 exploiter loop  - [ ] Phase 4 structural edits  - [ ] Phase 5 ship decision (human)
+
 ## To do
 - [ ] Table UI fixes from sunwoo's phone screenshots (2026-10-05, uncommitted on `claude/remove-timing`). Files: `src/ui/HeroZone.tsx`, `Table.tsx`, `TableHud.tsx`, `street-action.ts`, `src/styles/layout-round.css`, `table.css`, `themes.css`, `tokens.css`. Checked at 375x667, 390x844 and 430x932.
   - [x] 1. Hero panel: 2-row grid, bigger stack pill, hand chip, reserved To-call, padding above divider
