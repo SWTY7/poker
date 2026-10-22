@@ -79,6 +79,7 @@ export function trainMccfr<State>(
     walk(game, game.root(), 1, nodes, rng, rule, t)
     rule.afterIteration?.(nodes, t)
   }
+  rule.finish?.(nodes, iterations)
 
   const strategy: Strategy = new Map()
   const weight = new Map<string, number>()

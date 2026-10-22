@@ -31,4 +31,9 @@ export interface UpdateRule {
   accumulateAverage(node: MccfrNode, strategy: number[], iteration: number): void
   /** Optional hook after both seats have been walked (e.g. discounting). */
   afterIteration?(nodes: Map<string, MccfrNode>, iteration: number): void
+  /**
+   * Optional hook once, right after the last iteration and before the average
+   * strategy is read. Lets a lazy rule flush any pending per-node work.
+   */
+  finish?(nodes: Map<string, MccfrNode>, iterations: number): void
 }
