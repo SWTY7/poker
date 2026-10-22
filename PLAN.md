@@ -72,7 +72,7 @@ Gate: `bash scripts/check.sh` on each lane branch; reviewers say ready.
 Frozen harness, ladder of scorers (oracle, proxy, head-to-head), pre-registered promotion rule. No run before the protocol decision record is committed.
 - [x] 0a timing and noise  - [x] 0b harness skeleton + guard  - [x] 0c variant plugin + bit-identical test  - [x] 0d oracle rung + baselines  - [x] 0e protocol decision record (section 2 accepted and locked; section 3 still proposed)
 - [x] 1a held-out game, 1c scorer  - [x] 1b/1c rounds 1-3: round 1 promoted `b-discount` (select 0.8399, held-out 0.7228, retest 0.8877); rounds 2 and 3 no promotion (best 0.9225), stop rule hit  - [x] 1d fresh review (ready; drift check gap closed by oracle rerun)  - [x] result in docs/PROGRESS.md; toy games only, says nothing about hold'em
-- [x] Phase 2 transfer test (record 2026-10-23): passed, +13.2 bb/100 on retest, 3/3 training seeds positive; not shipped  - [ ] knob search on hold'em (needs its own record)  - [ ] Phase 3 exploiter loop  - [ ] Phase 4 structural edits  - [ ] Phase 5 ship decision (human)
+- [x] Phase 2 transfer test (record 2026-10-23): passed, +13.2 bb/100 on retest, 3/3 training seeds positive; not shipped  - [x] round 4 extra search (record 2026-10-23): no promotion, best 0.9272  - [ ] knob search on hold'em (needs its own record)  - [ ] Phase 3 exploiter loop  - [ ] Phase 4 structural edits  - [ ] Phase 5 ship decision (human)
 
 ## To do
 - [ ] Table UI fixes from sunwoo's phone screenshots (2026-10-05, uncommitted on `claude/remove-timing`). Files: `src/ui/HeroZone.tsx`, `Table.tsx`, `TableHud.tsx`, `street-action.ts`, `src/styles/layout-round.css`, `table.css`, `themes.css`, `tokens.css`. Checked at 375x667, 390x844 and 430x932.

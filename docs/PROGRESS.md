@@ -326,6 +326,12 @@ oracle to check against.
   abstraction, head-to-head against the default blueprint only (not tested against PsychBot or
   HeuristicBot), 200k iterations (the shipped files use 400k; the gain may shrink with more training).
   **Nothing is shipped**: retraining and replacing `blueprint-*.json` is a separate PR and your decision.
+- RSI round 4 (2026-10-23, record `docs/decisions/2026-10-23-rsi-round4.md`): one extra search round of four
+  literature-based candidates against b-discount (smoothed predictive CFR+, time-varying discount schedules,
+  mixed per-node/global clocks, a decaying boost on positive regret). No promotion: best select geomean
+  0.9272 (`candidates/r4d.ts`, 5/6 cells better), the others 0.96-1.01. Every idea helped the long runs
+  (Kuhn 10k, Leduc 1k/5k) and hurt a short one (usually Kuhn 1k). Round 2's per-node Kuhn gains did not
+  reproduce on round 4's seeds, so per-cell results at 10 seeds swing by about +/-0.1. b-discount stays.
 
 ## Deploying
 
