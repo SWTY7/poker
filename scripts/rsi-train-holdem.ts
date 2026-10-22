@@ -1,16 +1,22 @@
 import { writeFileSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { abstractHoldem, DEFAULT_HOLDEM, type HoldemOptions } from '../src/gto/holdem/abstract-holdem'
 import { encodeBlueprint } from '../src/gto/holdem/blueprint'
 import { trainMccfr } from '../src/gto/mccfr'
 import { createLazyDiscountRule } from '../src/gto/variants/lazy-discount'
+import type { UpdateRule } from '../src/gto/variants/types'
 import { bucketCacheSize } from '../src/gto/holdem/buckets'
 import { createRng } from '../src/utils/random'
 
 /**
  * Phase 2 trainer wrapper for the RSI experiment.
  *
- *   node scripts/run.mjs scripts/rsi-train-holdem.ts <default|lazy> <iterations> <stack> <outFile>
+ *   node scripts/run.mjs scripts/rsi-train-holdem.ts <default|lazy|path/to/candidate.ts> <iterations> <stack> <outFile> [seed]
+ *
+ * A candidate path is a module whose default export creates an UpdateRule
+ * (the Phase 1 candidate format); it runs eagerly, and its visits are counted
+ * by a wrapper around accumulateAverage.
  *
  * Same options as train-blueprint.ts. Both arms keep an information set only
  * if it was reached on at least one opponent pass (visits >= 1), which is what
@@ -18,13 +24,13 @@ import { createRng } from '../src/utils/random'
  */
 const MIN_VISITS = 1
 
-export default function main(args: string[]): void {
+export default async function main(args: string[]): Promise<void> {
   const arm = args[0]
   const iterations = Number(args[1])
   const stack = Number(args[2])
   const outFile = args[3]
-  if ((arm !== 'default' && arm !== 'lazy') || !(iterations > 0) || !(stack > 0) || !outFile) {
-    throw new Error('usage: rsi-train-holdem.ts <default|lazy> <iterations> <stack> <outFile>')
+  if (!arm || !(iterations > 0) || !(stack > 0) || !outFile) {
+    throw new Error('usage: rsi-train-holdem.ts <default|lazy|candidate.ts> <iterations> <stack> <outFile> [seed]')
   }
   const forbidden = resolve('src', 'gto', 'holdem') + sep
   if ((resolve(outFile) + sep).startsWith(forbidden)) {
@@ -46,6 +52,23 @@ export default function main(args: string[]): void {
   if (arm === 'default') {
     result = trainMccfr(game, iterations, { rng, plus: true })
     visitsOf = (key) => result.weight.get(key) ?? 0
+  } else if (arm !== 'lazy') {
+    const mod = (await import(/* @vite-ignore */ pathToFileURL(resolve(arm)).href)) as { default: () => UpdateRule }
+    const rule = mod.default()
+    const visits = new Map<object, number>()
+    const inner = rule.accumulateAverage.bind(rule)
+    rule.accumulateAverage = (node, strategy, t) => {
+      inner(node, strategy, t)
+      visits.set(node, (visits.get(node) ?? 0) + 1)
+    }
+    const byKey = new Map<string, number>()
+    const innerFinish = rule.finish?.bind(rule)
+    rule.finish = (nodes, n) => {
+      innerFinish?.(nodes, n)
+      for (const [key, node] of nodes) byKey.set(key, visits.get(node) ?? 0)
+    }
+    result = trainMccfr(game, iterations, { rng, variant: rule })
+    visitsOf = (key) => byKey.get(key) ?? 0
   } else {
     const rule = createLazyDiscountRule()
     const byKey = new Map<string, number>()
