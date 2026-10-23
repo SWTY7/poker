@@ -350,6 +350,17 @@ oracle to check against.
   iterations 1.14) and that stays recorded; its eager per-iteration sweep made training about 4x slower
   (881 s vs 215 s at 200k); not tested at 400k, other depths, or against PsychBot/HeuristicBot.
   **Nothing is shipped.**
+- LBR and vector CFR+ (2026-10-23, record `docs/decisions/2026-10-23-rsi-lbr-vector-cfr.md`).
+  `rsi/oracle/lbr.ts` (local best response; exploiter calls preflop, best one-step action postflop against a
+  Bayes-updated range) turned out too weak to bound exploitability: it loses to every trained blueprint
+  (20k deals, seed 7: default -13.6, b-discount -31.2, r6c -39.1, vector CFR+ -46.4 bb/100, each +/- about
+  4.3; uniform blueprint +179). It still ranks them the same way the head-to-heads do, so it is used as a
+  fixed benchmark opponent, not as an exploitability number. `src/gto/holdem/vector-cfr.ts`: full-width CFR+
+  with public chance sampling (one 5-card board per iteration, all 1326 hands per player, exact card
+  removal); keys, tree and payoffs match the abstract game (tests). At 900 s / 20 bb it ran 830 boards and
+  beat r6c by +7.7 +/- 3.8 bb/100 (lower bound 1.5): **fails** the locked 10 bb/100 margin, so no retest. It
+  passed the LBR gate (-46.4 vs r6c -39.1). Not run: longer budgets (it was still improving per board,
+  unverified) and the card-abstraction step, which needs its own record.
 
 ## Deploying
 
