@@ -8,35 +8,38 @@ import { buildPublicTree, trainVectorCfr } from '../src/gto/holdem/vector-cfr'
 /**
  * Vector CFR+ trainer wrapper for the RSI experiment.
  *
- *   node scripts/run.mjs scripts/rsi-train-vector.ts <seconds> <stack> <outFile> [seed=20260919]
+ *   node scripts/run.mjs scripts/rsi-train-vector.ts <seconds|Nit> <stack> <outFile> [seed=20260919] [buckets=8]
  *
- * Trains for a wall-time budget and writes a BlueprintFile that BlueprintBot
+ * The budget is either wall-time seconds or an iteration count written as
+ * e.g. `830it` (fair when several runs share the CPU). Trains and writes a BlueprintFile that BlueprintBot
  * can load. Keys with fewer than one visit are dropped, as in rsi-train-holdem.
  */
 const MIN_VISITS = 1
 
 export default async function main(args: string[]): Promise<void> {
-  const seconds = Number(args[0])
+  const byIterations = /^\d+it$/.test(args[0] ?? '')
+  const budget = byIterations ? Number(args[0].slice(0, -2)) : Number(args[0])
   const stack = Number(args[1])
   const outFile = args[2]
   const seed = args[3] ? Number(args[3]) : 20260919
-  if (!(seconds > 0) || !(stack > 0) || !outFile) {
-    throw new Error('usage: rsi-train-vector.ts <seconds> <stack> <outFile> [seed]')
+  const buckets = args[4] ? Number(args[4]) : DEFAULT_HOLDEM.buckets
+  if (!(budget > 0) || !(stack > 0) || !outFile || !(buckets > 0)) {
+    throw new Error('usage: rsi-train-vector.ts <seconds|Nit> <stack> <outFile> [seed] [buckets]')
   }
   const forbidden = resolve('src', 'gto', 'holdem') + sep
   if ((resolve(outFile) + sep).startsWith(forbidden)) {
     throw new Error(`refusing to write under src/gto/holdem/: ${outFile}`)
   }
 
-  const options: HoldemOptions = { ...DEFAULT_HOLDEM, stack, cardAbstraction: 'bucket' }
+  const options: HoldemOptions = { ...DEFAULT_HOLDEM, stack, buckets, cardAbstraction: 'bucket' }
   const tree = buildPublicTree(options)
   console.log(
-    `vector CFR+ ${seconds}s at ${stack}bb, ${options.buckets} buckets, seed ${seed} -> ${outFile}; ` +
+    `vector CFR+ ${byIterations ? `${budget} iterations` : `${budget}s`} at ${stack}bb, ${options.buckets} buckets, seed ${seed} -> ${outFile}; ` +
       `public tree ${tree.nodeCount} nodes (${tree.decisionCount} decisions)`,
   )
   const started = Date.now()
   const result = trainVectorCfr(options, {
-    seconds,
+    ...(byIterations ? { iterations: budget } : { seconds: budget }),
     seed,
     onProgress: (iteration, elapsed) => {
       if (iteration % 100 === 0) console.log(`  ${iteration} iterations, ${elapsed.toFixed(0)}s`)
