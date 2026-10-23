@@ -80,7 +80,7 @@ Graph (no file passes between lbr and vcfr, so they run in parallel worktrees):
 - node vcfr (sonnet, worker): job vectorised full-width CFR+ with public chance sampling; output src/gto/holdem/vector-cfr.ts, scripts/rsi-train-vector.ts, tests/gto/vector-cfr.test.ts; check key and utility agreement with abstract-holdem + smoke run; scope those files only.
 - node measure (main): train vcfr within 900 s, h2h vs r6c + retest, LBR on default/b-discount/r6c/vcfr.
 - gate: reviewer on lbr+vcfr diffs; npm run lint; tests. Retry cap 3 per node.
-- [x] lbr  - [x] vcfr  - [x] review (ready)  - [x] measure: vcfr +7.7 bb/100 vs r6c, fails 10 margin; LBR too weak as a bound  - [x] record result  - [ ] abstraction step or longer vcfr budget (needs a record)
+- [x] lbr  - [x] vcfr  - [x] review (ready)  - [x] measure: vcfr +7.7 bb/100 vs r6c, fails 10 margin; LBR too weak as a bound  - [x] record result  - [x] longer vcfr budget: 3,320 it passes vs r6c (+13.9 retest, 4x compute)  - [x] 16/32 buckets: fail vs r6c (+8.7/+7.7)  - [ ] equal-compute check (r6c at 4x iterations)
   - [ ] Phase 3 exploiter loop  - [ ] Phase 4 structural edits  - [ ] Phase 5 ship decision (human)
 
 ## To do

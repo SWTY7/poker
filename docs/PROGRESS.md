@@ -361,6 +361,15 @@ oracle to check against.
   beat r6c by +7.7 +/- 3.8 bb/100 (lower bound 1.5): **fails** the locked 10 bb/100 margin, so no retest. It
   passed the LBR gate (-46.4 vs r6c -39.1). Not run: longer budgets (it was still improving per board,
   unverified) and the card-abstraction step, which needs its own record.
+- Longer vector CFR+ budget and finer buckets (2026-10-23, record
+  `docs/decisions/2026-10-23-rsi-vcfr-budget-and-buckets.md`; budgets in iterations because runs shared the
+  CPU). (A) 3,320 iterations at 8 buckets (3,747 s wall): +17.6 +/- 3.6 bb/100 against r6c (lower bound
+  11.7), fresh retest +13.9 +/- 3.6 (lower bound 8.0): **passes**. It also beat its own 830-iteration
+  version by +9.5 +/- 3.3. Caveat: it had about 4x r6c's training time; r6c was not retrained with 4x the
+  iterations, so this does not show the trainer is better at equal compute. (B) 16 and 32 buckets at 830
+  iterations: +8.7 and +7.7 bb/100 against r6c, both **fail** the 10 margin. Against the 8-bucket vector
+  blueprint: +4.0 (not significant) and +8.6 (lower bound 2.8). Files grow to 1.55 MB and 2.95 MB at 20 bb.
+  **Nothing is shipped.**
 
 ## Deploying
 
