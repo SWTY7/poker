@@ -38,5 +38,15 @@
   "end": "Showdown. One number, and the five cards that won it.",
   "tour": "World Tour. One poster open at a time. Each city has its own colours.",
   "ph": "On a phone."
+ },
+ "e": {
+  "name": "Tells",
+  "idea": "Play the person, not the cards. Study a face, guess what it means, then find out.",
+  "note": "Read the face, make your guess",
+  "fp": "The table, in Faces view. Tap a face on the left to study someone else.",
+  "top": "Table view shows who is watching who. Red means they are watching you.",
+  "end": "Showdown. You also learn if your guess was right.",
+  "tour": "World Tour. You pick a city by who is sitting there.",
+  "ph": "On a phone."
  }
 }
