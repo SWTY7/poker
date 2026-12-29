@@ -48,5 +48,15 @@
   "end": "Showdown. You also learn if your guess was right.",
   "tour": "World Tour. You pick a city by who is sitting there.",
   "ph": "On a phone."
+ },
+ "f": {
+  "name": "Ink",
+  "idea": "Every hand is a page of a crime comic. You choose the next panel.",
+  "note": "A hand told as a comic page",
+  "fp": "The table. The last three panels are your choices: tap one to draw what happens next.",
+  "top": "From above: one big panel of the whole table.",
+  "end": "Showdown. The winning hand gets the big panel.",
+  "tour": "World Tour. Each city is an issue. Win one to unseal the next.",
+  "ph": "On a phone."
  }
 }
