@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildObservation } from '../../src/ai/observation'
-import { BIG, CALL, FOLD, KEYS, SEAT, SLOTS, preflopKey, slotTargets, tableBucket, tableBuckets, type Options } from '../../src/gto/holdem/table-abstraction'
+import { BIG, FOLD, KEYS, SEAT, SLOTS, preflopKey, slotTargets, tableBucket, tableBuckets, type Options } from '../../src/gto/holdem/table-abstraction'
 import { TableBlueprint, packTable } from '../../src/gto/holdem/table-blueprint'
 import { BOARD_BYTES, TableTrainer, fillBoard, newTables, type BoardPool } from '../../src/gto/holdem/table-trainer'
 import { classFromLabel } from '../../src/math/combos'
@@ -80,6 +80,12 @@ describe('at a real table', () => {
         const mix = anything.strategyFor(obs)
         expect(mix).not.toBeNull()
         expect(mix!.reduce((sum, w) => sum + w.probability, 0)).toBeCloseTo(1, 6)
+        // Never a hundred blinds into a pot of four, if an ordinary raise will do.
+        const me = obs.players.find((p) => p.id === id)!
+        const reach = Math.max(...obs.players.filter((p) => p !== me && !p.folded).map((p) => p.stack + p.betThisStreet)) - me.betThisStreet
+        if (Math.min(me.stack, reach) > 4 * (obs.potSize + obs.toCall) && mix!.some((w) => ['bet', 'raise'].includes(w.action.type))) {
+          expect(mix!.map((w) => w.action.type)).not.toContain('all-in')
+        }
         for (const { action } of mix!) {
           expect(obs.legalActions).toContain(action.type)
           if (action.type === 'bet' || action.type === 'raise') {

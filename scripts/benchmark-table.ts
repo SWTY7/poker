@@ -279,9 +279,8 @@ export default async function main(args: string[]): Promise<void> {
       if (session % jobs !== Number(options.job ?? 0)) continue
       appendFileSync(file, `${JSON.stringify(playSession(session, firstSeed, hero, field, heroes, solved))}\n`)
     }
-    return
-  }
-  if (wanted.length > 0) {
+    if (options.job !== undefined) return
+  } else if (wanted.length > 0) {
     await Promise.all(
       Array.from({ length: jobs }, (_, job) => new Promise<void>((resolve, reject) => {
         const child = spawn(process.execPath, ['scripts/run.mjs', 'scripts/benchmark-table.ts', ...args, `--jobs=${jobs}`, `--job=${job}`], { stdio: ['ignore', 'inherit', 'inherit'] })

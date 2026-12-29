@@ -93,6 +93,16 @@ describe('looking a real spot up in the multiway preflop book', () => {
     expect(threeBet?.probability ?? 0).toBeGreaterThan(0.3)
   })
 
+  it('never shoves a hundred blinds over one small raise', () => {
+    for (const hand of [['As', 'Ad'], ['Ks', 'Kd'], ['As', 'Ks'], ['5s', '5d'], ['As', '4s']]) {
+      for (const seat of ['CO', 'BTN', 'SB', 'BB'] as const) {
+        const before = SIX.slice(0, SIX.indexOf(seat)).filter((p) => p !== 'MP')
+        const history = [fold('UTG'), raise('MP', 25), ...before.filter((p) => p !== 'UTG').map(fold)]
+        expect(weightOf(book.strategyFor(spot(seat, hand as [string, string], history)), 'all-in')).toBe(0)
+      }
+    }
+  })
+
   it('reads a real raise of a different size as the tree’s raise', () => {
     const history = [fold('UTG'), raise('MP', 30), fold('CO')]
     expect(book.strategyFor(spot('BTN', ['Ks', 'Kd'], history))).not.toBeNull()

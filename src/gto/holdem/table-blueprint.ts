@@ -5,7 +5,7 @@ import { toCardInts, type CardInt } from '../../poker/fast/cards'
 import type { PokerAction, Street } from '../../poker/game-state'
 import { preflopSeatOrder } from '../../poker/position'
 import {
-  CALL, FOLD, JAM, KEYS, PREFLOP, SEAT, SLOTS,
+  ABSURD_SHOVE, BIG, CALL, FOLD, JAM, KEYS, PREFLOP, SEAT, SLOTS,
   postflopKey, preflopKey, slotTargets, tableBucket, type Options,
 } from './table-abstraction'
 
@@ -64,6 +64,10 @@ export class TableBlueprint {
     const key = this.look(obs)
     if (key === null) return null
     this.asked++
+    const me = obs.players.find((p) => p.id === obs.playerId)!
+    const deepestOther = Math.max(...obs.players.filter((p) => p !== me && !p.folded).map((p) => p.stack + p.betThisStreet))
+    const shove = Math.min(me.stack, deepestOther - me.betThisStreet)
+    const absurd = shove > ABSURD_SHOVE * (obs.potSize + obs.toCall)
     const found: WeightedAction[] = []
     let sum = 0
     for (let slot = 0; slot < SLOTS; slot++) {
@@ -71,7 +75,8 @@ export class TableBlueprint {
       const at = key * SLOTS + slot
       const weight = (this.rows[at >> 1] >> (at & 1 ? 4 : 0)) & LEVELS
       if (weight === 0) continue
-      const action = realise(obs, slot, this.targets[slot])
+      const played = slot === JAM && absurd && this.targets[BIG] > 0 ? BIG : slot
+      const action = realise(obs, played, this.targets[played])
       const same = found.find((w) => w.action.type === action.type && w.action.amount === action.amount)
       if (same) same.probability += weight
       else found.push({ action, probability: weight })

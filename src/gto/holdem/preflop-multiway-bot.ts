@@ -12,6 +12,7 @@ import {
   type PreflopLetter,
   type TreeNode,
 } from './preflop-multiway'
+import { ABSURD_SHOVE } from './table-abstraction'
 import { TableBlueprint, type TableFile } from './table-blueprint'
 import shippedTable from './table.json'
 
@@ -133,9 +134,15 @@ export class MultiwayPreflopBook {
     const row = this.row(entry, node, obs)
     if (!row) return null
 
+    // The trees offer an all in at every decision, and deep down in them the
+    // difference between that and the ordinary raise is mostly noise. For a
+    // person across the table it is not (see ABSURD_SHOVE).
+    const shove = Math.min(total(me.id), deepestOther) - me.betThisStreet
+    const absurd = shove > ABSURD_SHOVE * (obs.potSize + obs.toCall)
     const merged = new Map<string, WeightedAction>()
-    node.letters.forEach((letter, i) => {
+    node.letters.forEach((own, i) => {
       if (row[i] <= 0) return
+      const letter = own === 'a' && absurd && node.letters.includes('r') ? 'r' : own
       const action = realise(obs, letter, raiseTarget(level, raises, callers, seat, n) * bb)
       if (!action) return
       const key = `${action.type}:${action.amount ?? ''}`

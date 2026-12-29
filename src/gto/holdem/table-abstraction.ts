@@ -289,6 +289,13 @@ const COMMITTED = 0.6
 const JAM_POTS = 2.2
 
 /**
+ * An all-in for more than this many pots risks far more than it can win, and
+ * only better hands call it. Where a solve still puts weight on one and has
+ * an ordinary raise as well, the bots make the raise.
+ */
+export const ABSURD_SHOVE = 4
+
+/**
  * The bet each slot makes, as the total for the street; 0 where the slot is
  * closed. FOLD and CALL carry 1 when open. Written into `out` to keep the
  * trainer free of allocation.

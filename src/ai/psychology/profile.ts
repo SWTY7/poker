@@ -35,6 +35,13 @@ export interface PsychProfile {
    * psych-bot.ts's `anchoredChoice` for how the two are combined.
    */
   discipline: number
+  /**
+   * How much of a casual player's habits are left in them, 0..1: calling to
+   * see another card, seldom raising, and shrinking from a bet bigger than
+   * the pot (habits.ts). They colour this player's own read of a spot, so
+   * studying drowns them out like the rest of it. Absent is none.
+   */
+  habits?: number
 }
 
 const BASE = { confidence: 0.6, equitySamples: 250 }

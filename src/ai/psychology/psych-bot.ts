@@ -4,6 +4,7 @@ import type { CardInt } from '../../poker/fast/cards'
 import { multiwayShowdown, type ShowdownOdds } from '../../math/equity'
 import { emptyRange, type Range } from '../../math/range'
 import { topPercentRange, OPEN_PERCENT } from '../../math/realization'
+import { habitBonus } from './habits'
 import { COMBO_A, COMBO_B, COMBO_COUNT } from '../../math/combos'
 import { bucketOf, DEFAULT_BUCKETS } from '../../gto/holdem/buckets'
 import type { Rng } from '../../utils/random'
@@ -500,6 +501,20 @@ export class PsychBot implements Agent {
 
     const candidates: Candidate[] = []
     const relative = (finalStack: number) => finalStack - reference
+    const habitSpot = {
+      preflop: obs.street === 'preflop',
+      toCall: Math.min(toCall, stack),
+      pot,
+      bigBlind,
+      lossAversion: this.profile.prospect.lambda,
+    }
+    /** The same gamble, as a player with casual habits feels it (habits.ts). */
+    const felt = (candidate: Candidate, added: number): Candidate => {
+      const bonus = habitBonus(this.profile.habits ?? 0, candidate.action.type, added, habitSpot)
+      return bonus === 0
+        ? candidate
+        : { ...candidate, outcomes: candidate.outcomes.map((o) => ({ ...o, payoff: o.payoff + bonus })) }
+    }
 
     if (obs.legalActions.includes('fold')) {
       candidates.push({
@@ -519,7 +534,7 @@ export class PsychBot implements Agent {
     }
 
     if (obs.legalActions.includes('call')) {
-      candidates.push({
+      const call: Candidate = {
         action: { playerId: obs.playerId, type: 'call' },
         outcomes: showdownOutcomes(
           now,
@@ -528,7 +543,8 @@ export class PsychBot implements Agent {
           future(pot + toCall, stack - toCall, deepestOpponent),
           relative,
         ),
-      })
+      }
+      candidates.push(felt(call, toCall))
     }
 
     const aggressive = obs.legalActions.includes('bet')
@@ -551,13 +567,14 @@ export class PsychBot implements Agent {
         future(pot + added + extraCalled, stack - added, deepestOpponent - extraCalled),
         relative,
       )
-      return {
+      const raise: Candidate = {
         action: type === 'all-in' ? { playerId: obs.playerId, type } : { playerId: obs.playerId, type, amount: target },
         outcomes: [
           { payoff: relative(stack + pot), probability: foldEquity },
           ...called.map((o) => ({ payoff: o.payoff, probability: (1 - foldEquity) * o.probability })),
         ],
       }
+      return felt(raise, added)
     }
 
     if (aggressive) {
