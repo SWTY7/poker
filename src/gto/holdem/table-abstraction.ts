@@ -291,9 +291,16 @@ const JAM_POTS = 2.2
 /**
  * An all-in for more than this many pots risks far more than it can win, and
  * only better hands call it. Where a solve still puts weight on one and has
- * an ordinary raise as well, the bots make the raise.
+ * an ordinary raise as well, the bots make the raise. Not for a short stack:
+ * moving all in with twelve big blinds is how those are played.
  */
-export const ABSURD_SHOVE = 4
+const ABSURD_POTS = 4
+const SHORT_STACK = 20
+
+/** Whether all in for `shove` more chips is out of proportion to `pot`, the pot once the bet is matched. */
+export function absurdShove(shove: number, pot: number, bigBlind: number): boolean {
+  return shove > ABSURD_POTS * pot && shove > SHORT_STACK * bigBlind
+}
 
 /**
  * The bet each slot makes, as the total for the street; 0 where the slot is

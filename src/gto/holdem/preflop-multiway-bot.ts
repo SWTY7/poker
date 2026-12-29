@@ -12,7 +12,7 @@ import {
   type PreflopLetter,
   type TreeNode,
 } from './preflop-multiway'
-import { ABSURD_SHOVE } from './table-abstraction'
+import { absurdShove } from './table-abstraction'
 import { TableBlueprint, type TableFile } from './table-blueprint'
 import shippedTable from './table.json'
 
@@ -27,10 +27,13 @@ import shippedTable from './table.json'
  * spot is found if every step is one the tree has. A limp, a check, or a
  * line the file didn't ship is a spot the tree doesn't cover.
  *
- * Everything the tree cannot answer goes to the table blueprint
- * (table-blueprint.ts): limped pots, unusual raises, and every street after
- * the flop, however many players are left. The two ship together because the
- * app loads one object for games of three or more.
+ * The table blueprint (table-blueprint.ts) is asked first, and the trees
+ * answer only where it has nothing. It covers every street, limped pots and
+ * unusual raises, and its preflop play is solved together with its postflop
+ * play, where the trees pay a called pot by estimated equity and enter more
+ * pots than can be played well after it (docs/combined-bot.md has the match).
+ * The two ship together because the app loads one object for games of three
+ * or more.
  *
  * The answer comes back as real table actions: a raise at the tree's size
  * for the real price of the pot (2.5 big blinds to open, 3x to 3-bet, and
@@ -49,15 +52,18 @@ export interface MultiwayBookOptions {
    * still use it. Default [0.5, 2]: the 100bb solve answers for 50-200bb.
    */
   depthBand?: [number, number]
-  /** Answers what the preflop trees cannot. Default the shipped table blueprint; null for the trees alone. */
+  /** Asked before the preflop trees. Default the shipped table blueprint; null for the trees alone. */
   table?: TableBlueprint | null
+  /** Ask the trees before the table, to compare the two orders. */
+  treesFirst?: boolean
 }
 
 export class MultiwayPreflopBook {
   private table: TableBlueprint | null
+  private treesFirst: boolean
   private entries: Entry[]
   private band: [number, number]
-  /** How often it was consulted and how often it had an answer, for diagnostics. */
+  /** How often the trees were consulted and how often they had an answer, for diagnostics. */
   asked = 0
   answered = 0
 
@@ -67,12 +73,14 @@ export class MultiwayPreflopBook {
       root: buildTree({ players: file.players, stack: file.stack }).root,
       decoded: new Map(),
     }))
+    this.treesFirst = options.treesFirst ?? false
     this.band = options.depthBand ?? [0.5, 2]
     this.table = options.table === undefined ? new TableBlueprint(shippedTable as unknown as TableFile) : options.table
   }
 
   strategyFor(obs: AIObservation): WeightedAction[] | null {
-    return this.fromTree(obs) ?? this.table?.strategyFor(obs) ?? null
+    if (this.treesFirst) return this.fromTree(obs) ?? this.table?.strategyFor(obs) ?? null
+    return this.table?.strategyFor(obs) ?? this.fromTree(obs)
   }
 
   private fromTree(obs: AIObservation): WeightedAction[] | null {
@@ -136,9 +144,9 @@ export class MultiwayPreflopBook {
 
     // The trees offer an all in at every decision, and deep down in them the
     // difference between that and the ordinary raise is mostly noise. For a
-    // person across the table it is not (see ABSURD_SHOVE).
+    // person across the table it is not (see absurdShove).
     const shove = Math.min(total(me.id), deepestOther) - me.betThisStreet
-    const absurd = shove > ABSURD_SHOVE * (obs.potSize + obs.toCall)
+    const absurd = absurdShove(shove, obs.potSize + obs.toCall, bb)
     const merged = new Map<string, WeightedAction>()
     node.letters.forEach((own, i) => {
       if (row[i] <= 0) return

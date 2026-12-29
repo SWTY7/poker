@@ -22,6 +22,7 @@ export default async function main(args: string[]) {
   const seed = Number(option('seed', '1'))
   const periods = Number(option('periods', '40'))
   const out = option('out', 'src/gto/holdem/table.json')
+  // Delete the cache after changing the hand buckets (tableBucket): it can't tell.
   const cache = option('cache', join('node_modules', '.cache', `table-boards-${count}-${seed}.bin`))
 
   const dir = join('node_modules', '.cache', 'train-table')
@@ -72,7 +73,7 @@ export default async function main(args: string[]) {
       const keep = period / (period + 1)
       for (const table of [tables.regret, tables.average]) for (let i = 0; i < table.length; i++) table[i] *= keep
     }
-    if (period % 5 === 0 || period === 1) {
+    if (period % 5 === 0 || period === 1 || period === periods) {
       writeFileSync(out, JSON.stringify(packTable(tables.average, { hands, seed, minutes })))
       console.log(`period ${period}/${periods}: ${(hands / 1e6).toFixed(2)}M hands, ${Math.round((Date.now() - started) / 1000)} s`)
     }

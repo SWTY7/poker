@@ -12,7 +12,7 @@ import {
  * the method Pluribus used for its blueprint, over a much smaller set of
  * situations (table-abstraction.ts). With more than two players this has no
  * equilibrium guarantee; what it gives is a strategy that has played itself
- * a few hundred million times and stopped finding better answers.
+ * tens of millions of times and stopped finding better answers.
  *
  * Several workers share one set of tables and write to it without locks. A
  * lost update now and then costs less than waiting would.

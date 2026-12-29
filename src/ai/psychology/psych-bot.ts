@@ -151,8 +151,8 @@ const TILT_EROSION = 0.8
 
 /**
  * Where the solved strategy comes from: the whole mixed strategy at a spot,
- * as real table actions, or null where no solve applies (more than two
- * players in, a stack depth nothing was trained at). BlueprintSetBot is the
+ * as real table actions, or null where no solve applies (a spot or a stack
+ * depth nothing was trained at). BlueprintSetBot is the
  * real one; tests can stand in anything with the same shape.
  */
 export interface Fundamentals {
@@ -161,9 +161,9 @@ export interface Fundamentals {
 
 /**
  * Several solves as one: each spot is answered by the first that has
- * something to say about it — the multiway preflop book before the flop
- * with three or more dealt in, the heads-up blueprints once it is down to
- * two, and nothing (the player's own judgement) anywhere else.
+ * something to say about it — the table blueprint and the preflop trees
+ * with three or more dealt in, the heads-up blueprints with two, and nothing
+ * (the player's own judgement) anywhere else.
  */
 export function firstAnswer(...sources: Fundamentals[]): Fundamentals {
   return {
@@ -534,17 +534,22 @@ export class PsychBot implements Agent {
     }
 
     if (obs.legalActions.includes('call')) {
+      // A short stack calls for what it has, and what a bettor put in beyond
+      // that comes back to the bettor: neither can be lost nor won here.
+      const pay = Math.min(toCall, stack)
+      const matched = (me?.betThisStreet ?? 0) + pay
+      const contested = pot - obs.players.reduce((sum, p) => sum + Math.max(p.betThisStreet - matched, 0), 0)
       const call: Candidate = {
         action: { playerId: obs.playerId, type: 'call' },
         outcomes: showdownOutcomes(
           now,
-          stack + pot,
-          stack - toCall,
-          future(pot + toCall, stack - toCall, deepestOpponent),
+          stack + contested,
+          stack - pay,
+          future(contested + pay, stack - pay, deepestOpponent),
           relative,
         ),
       }
-      candidates.push(felt(call, toCall))
+      candidates.push(felt(call, pay))
     }
 
     const aggressive = obs.legalActions.includes('bet')

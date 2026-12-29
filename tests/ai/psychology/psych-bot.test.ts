@@ -53,6 +53,40 @@ function continueRate(bot: PsychBot, observation: AIObservation, trials = 60): n
   return continued / trials
 }
 
+describe('calling for less than the bet', () => {
+  /** A short big blind facing an all in; what the shover has beyond nine blinds can't be won or lost. */
+  const facing = (shove: number): AIObservation => ({
+    playerId: 'hero',
+    ownCards: [card('As'), card('Jd')],
+    communityCards: [],
+    potSize: shove + 30,
+    players: [
+      { id: 'hero', stack: 180, betThisStreet: 20, folded: false, isAllIn: false, position: 'BB' },
+      { id: 'villain', stack: 0, betThisStreet: shove, folded: false, isAllIn: true, position: 'BTN' },
+      { id: 'small', stack: 1000, betThisStreet: 10, folded: true, isAllIn: false, position: 'SB' },
+    ],
+    legalActions: ['fold', 'call'],
+    street: 'preflop',
+    currentBet: shove,
+    toCall: shove - 20,
+    minRaiseTo: 200,
+    maxRaiseTo: 200,
+    bigBlind: 20,
+    actionHistory: [
+      { playerId: 'villain', type: 'all-in', amount: shove, street: 'preflop' },
+      { playerId: 'small', type: 'fold', street: 'preflop' },
+    ],
+  })
+
+  it('is the same decision however many chips the shover has behind it', () => {
+    for (const habits of [0, 1]) {
+      const rate = (shove: number) => continueRate(new PsychBot({ ...RATIONAL, habits }, 200, createRng(5)), facing(shove), 100)
+      expect(rate(200)).toBeGreaterThan(0.5)
+      expect(Math.abs(rate(2000) - rate(200))).toBeLessThan(0.15)
+    }
+  })
+})
+
 /**
  * Plays whole sessions through the engine, exactly as the UI drives it. The
  * point is not that the bots play well — several of them are supposed not to

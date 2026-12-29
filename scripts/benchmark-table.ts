@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs'
+import { basename } from 'node:path'
 import type { Agent } from '../src/ai/agent'
 import { buildObservation } from '../src/ai/observation'
 import { OpponentModel, actionContext, showdownOf } from '../src/ai/psychology/opponent-model'
@@ -38,18 +39,22 @@ import { AbcPlayer, AlwaysCall, AlwaysRaise, SolvedPlayer, TagPlayer } from './t
  * table          another table blueprint file, to try one before shipping it
  * heroes         seats the hero side holds, 1 or 3 (default 1)
  * deals          tuning (default) or final: two sets of deals that never overlap
+ * stack          big blinds everyone starts each hand with (default 100)
  *
- * Six-handed, 100 big blinds, topped up before every hand. A session is 12
+ * Six-handed, topped up before every hand. A session is 12
  * deals played six times with the players moved round one seat each time, so
  * each player holds every seat's cards: most of the luck of the deal cancels.
  * The standard error is taken over whole sessions. Each session is written to
  * bench-results/ as it ends, and a repeated command carries on from there.
+ * It can't tell that the bots' code has changed: give new code a new --label.
  */
 
 const SEATS = 6
 const DEALS = 12
 const BIG_BLIND = 20
 const STACK = 100 * BIG_BLIND
+/** The stacks everyone starts each hand with, in chips. */
+let stackSize = STACK
 const RESULTS = 'bench-results'
 const FIRST_SEED = { tuning: 10_000_000, final: 900_000_000 }
 
@@ -90,7 +95,7 @@ function loadFundamentals(tablePath?: string): Solved {
   return {
     now: firstAnswer(book, new BlueprintSetBot(blueprints, { rng: createRng(1) })),
     old: old(),
-    alone: { table, book, today: old() },
+    alone: { table, book: new MultiwayPreflopBook(preflop, { table, treesFirst: true }), today: old() },
   }
 }
 
@@ -130,8 +135,8 @@ function makers(kind: string, count: number, rng: Rng, solved: Solved): Maker[] 
   return Array.from({ length: count }, (_, i) => (reads: Table, seed: number) => {
     const profile = profiles[i % profiles.length]
     const bot = old
-      ? new OldPsychBot(profile, STACK, createRng(seed), reads.old)
-      : new PsychBot(profile, STACK, createRng(seed), reads.now)
+      ? new OldPsychBot(profile, stackSize, createRng(seed), reads.old)
+      : new PsychBot(profile, stackSize, createRng(seed), reads.now)
     bot.useFundamentals(old ? solved.old : solved.now)
     return bot
   })
@@ -181,14 +186,14 @@ export function playSession(session: number, firstSeed: number, heroKind: string
   for (let rotation = 0; rotation < SEATS; rotation++) {
     const table: Table = { now: new OpponentModel(), old: new OldOpponentModel() }
     const playerAt = (seat: number) => (seat + rotation) % SEATS
-    const players = Array.from({ length: SEATS }, (_, seat) => ({ id: `p${playerAt(seat)}`, name: `P${playerAt(seat)}`, stack: STACK }))
+    const players = Array.from({ length: SEATS }, (_, seat) => ({ id: `p${playerAt(seat)}`, name: `P${playerAt(seat)}`, stack: stackSize }))
     const agents = new Map(lineup.map((make, i) => [`p${i}`, make(table, seed + rotation * 10 + i)]))
     const sideOf = (id: string) => (isHero[Number(id.slice(1))] ? result.hero : result.field)
     const engine = new HoldemEngine(players, { smallBlind: BIG_BLIND / 2, bigBlind: BIG_BLIND, ante: 0 }, createRng(seed))
 
     for (let deal = 0; deal < DEALS; deal++) {
       for (const p of engine.state.players) {
-        p.stack = STACK
+        p.stack = stackSize
         p.isEliminated = false
       }
       engine.state.eliminationOrder = []
@@ -221,7 +226,7 @@ export function playSession(session: number, firstSeed: number, heroKind: string
         agents.get(p.id)!.observeResult?.({ stack: p.stack, shareWon: won / pot, potSize: pot })
         countHand(state, p.id, sideOf(p.id))
         if (isHero[Number(p.id.slice(1))]) {
-          result.net += (p.stack - STACK) / BIG_BLIND
+          result.net += (p.stack - stackSize) / BIG_BLIND
           result.heroHands++
         }
       }
@@ -260,11 +265,12 @@ export default async function main(args: string[]): Promise<void> {
   const heroes = Number(options.heroes ?? 1)
   const sessions = Number(options.sessions ?? 40)
   const jobs = Number(options.jobs ?? 4)
+  if (options.stack) stackSize = Number(options.stack) * BIG_BLIND
   const firstSeed = FIRST_SEED[deals as keyof typeof FIRST_SEED]
   if (!firstSeed) throw new Error('--deals is tuning or final')
 
   mkdirSync(RESULTS, { recursive: true })
-  const file = `${RESULTS}/${[label, hero, 'vs', field, `x${heroes}`, deals].filter(Boolean).join('-').replaceAll(':', '_')}.jsonl`
+  const file = `${RESULTS}/${[label, hero, 'vs', field, `x${heroes}`, options.stack && `${options.stack}bb`, options.table && basename(options.table, '.json'), deals].filter(Boolean).join('-').replaceAll(':', '_')}.jsonl`
   // By session, so that one played twice (a run restarted too early) counts once.
   const done = (): SessionResult[] => {
     const lines = existsSync(file) ? readFileSync(file, 'utf-8').split('\n').filter(Boolean) : []
@@ -289,7 +295,7 @@ export default async function main(args: string[]): Promise<void> {
     )
   }
   const r = summarise(done().filter((x) => x.session < sessions))
-  console.log(`${label ? `[${label}] ` : ''}${hero} x${heroes} against ${field}, ${deals} deals`)
+  console.log(`${label ? `[${label}] ` : ''}${hero} x${heroes} against ${field}, ${deals} deals${options.stack ? `, ${options.stack} bb` : ''}`)
   console.log(`  ${r.bb100 >= 0 ? '+' : ''}${r.bb100.toFixed(1)} +/- ${r.se.toFixed(1)} bb/100 over ${r.hands} hands (one standard error)`)
   console.log(`  hero   ${describe(r.hero)}`)
   console.log(`  field  ${describe(r.field)}`)

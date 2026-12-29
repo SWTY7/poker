@@ -1,11 +1,12 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { buildObservation } from '../../src/ai/observation'
 import { BIG, FOLD, KEYS, SEAT, SLOTS, preflopKey, slotTargets, tableBucket, tableBuckets, type Options } from '../../src/gto/holdem/table-abstraction'
-import { TableBlueprint, packTable } from '../../src/gto/holdem/table-blueprint'
+import { TableBlueprint, packTable, type TableFile } from '../../src/gto/holdem/table-blueprint'
 import { BOARD_BYTES, TableTrainer, fillBoard, newTables, type BoardPool } from '../../src/gto/holdem/table-trainer'
 import { classFromLabel } from '../../src/math/combos'
 import { fromCardInts, toCardInts } from '../../src/poker/fast/cards'
-import type { Card } from '../../src/poker/card'
+import type { Card, Rank, Suit } from '../../src/poker/card'
 import { Deck } from '../../src/poker/deck'
 import { HoldemEngine } from '../../src/poker/game-engine'
 import { createRng } from '../../src/utils/random'
@@ -13,7 +14,7 @@ import { createRng } from '../../src/utils/random'
 const cards = (text: string) =>
   toCardInts(
     text.split(' ').map((c): Card => ({
-      rank: c.slice(0, -1).replace('T', '10') as Card['rank'],
+      rank: c.slice(0, -1) as Card['rank'],
       suit: { c: 'clubs', d: 'diamonds', h: 'hearts', s: 'spades' }[c.slice(-1)] as Card['suit'],
     })),
   )
@@ -83,8 +84,9 @@ describe('at a real table', () => {
         // Never a hundred blinds into a pot of four, if an ordinary raise will do.
         const me = obs.players.find((p) => p.id === id)!
         const reach = Math.max(...obs.players.filter((p) => p !== me && !p.folded).map((p) => p.stack + p.betThisStreet)) - me.betThisStreet
-        if (Math.min(me.stack, reach) > 4 * (obs.potSize + obs.toCall) && mix!.some((w) => ['bet', 'raise'].includes(w.action.type))) {
-          expect(mix!.map((w) => w.action.type)).not.toContain('all-in')
+        const shove = Math.min(me.stack, reach)
+        if (shove > 20 * obs.bigBlind && shove > 4 * (obs.potSize + obs.toCall)) {
+          expect(mix!.some((w) => w.action.type === 'all-in' || w.action.amount === obs.maxRaiseTo)).toBe(false)
         }
         for (const { action } of mix!) {
           expect(obs.legalActions).toContain(action.type)
@@ -99,6 +101,18 @@ describe('at a real table', () => {
     }
     expect(spots).toBeGreaterThan(500)
   }, 60_000)
+
+  it('still moves all in with a short stack, first in from the small blind', () => {
+    const shipped = new TableBlueprint(JSON.parse(readFileSync('src/gto/holdem/table.json', 'utf-8')) as TableFile)
+    const card = (rank: Rank, suit: Suit) => ({ rank, suit })
+    const engine = new HoldemEngine(Array.from({ length: 4 }, (_, i) => ({ id: `p${i}`, name: `P${i}`, stack: 240 })), { smallBlind: 10, bigBlind: 20, ante: 0 }, createRng(1))
+    engine.startHand()
+    for (let i = 0; i < 2; i++) engine.act({ playerId: engine.state.players[engine.state.currentPlayerIndex].id, type: 'fold' })
+    const obs = buildObservation(engine, engine.state.players[engine.state.currentPlayerIndex].id)
+    const mix = shipped.strategyFor({ ...obs, ownCards: [card('5', 'spades'), card('5', 'hearts')] })!
+    const jam = mix.filter((w) => w.action.type === 'all-in' || w.action.amount === obs.maxRaiseTo).reduce((sum, w) => sum + w.probability, 0)
+    expect(jam).toBeGreaterThan(0.5)
+  })
 
   it('leaves two-handed games to the heads-up blueprints', () => {
     const engine = new HoldemEngine([{ id: 'a', name: 'A', stack: 1000 }, { id: 'b', name: 'B', stack: 1000 }], { smallBlind: 5, bigBlind: 10, ante: 0 }, createRng(1))

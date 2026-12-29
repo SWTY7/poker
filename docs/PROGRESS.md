@@ -222,14 +222,18 @@ model does, and what the characters vary:
   - Randomized per table: which archetype (`profile.ts`'s `CAST`) sits where, and each instance's own
     level-k depth, confidence and discipline (`randomizeProfile`).
 - **Combined with the solved strategy** (`docs/combined-bot.md`): once the trained CFR strategies download,
-  every bot gets them (`useFundamentals`): the multiway preflop book first, then the heads-up blueprints
-  (`firstAnswer`). Wherever one has an answer (before the flop with three or more dealt in, or any street
-  heads-up at a trained depth), the bot blends the solve's mixed strategy with its own valuation,
-  KL-regularized ("piKL"). How much it trusts the solve is the character's `discipline`, which tilt wears
+  every bot gets them (`useFundamentals`): the table blueprint first with three or more dealt in
+  (every street, limps and odd raises included; the older preflop trees only fill its gaps), then the
+  heads-up blueprints (`firstAnswer`). Wherever one has an answer, the bot blends the solve's mixed
+  strategy with its own valuation, KL-regularized ("piKL"). How much it trusts the solve is the character's `discipline`, which tilt wears
   down. `PRO` (discipline 0.85) plays near the solve; the recreational characters (0.1–0.15) mostly play
-  instinct. Multiway after the flop, or at an untrained depth, it's pure instinct. Measured heads-up with `npm run benchmark:pro`. A calibrated read on
+  instinct. Measured heads-up with `npm run benchmark:pro` and six-handed with `npm run benchmark:table`. A calibrated read on
   the heads-up opponent adjusts the solve's mix directly first (`exploits.ts`): call a bluffer down
   lighter, bluff an over-folder more, stop bluffing a calling station.
+- **Strength by city** (`game/tour.ts`): every seat's `discipline` moves a share of the way to 1, from
+  nothing in Lisbon to nearly all of it in Sydney, and casual `habits` (`psychology/habits.ts`: seeing cards
+  too cheaply, dread of raising and of overbets) fade from full to none. Characters stay in the same order.
+  Numbers in `docs/combined-bot.md`, "A full table".
 - **Not seated any more:** `heuristic-bot.ts` (pot odds and three thresholds) stays as the cheap engine
   test driver and the benchmark floor. The old personality-dial bot was deleted, since a `PsychBot` with
   the right profile covers everything it did.
@@ -294,6 +298,10 @@ oracle to check against.
   about 1 MB). It reproduces the exact heads-up push/fold solution when given that game, and a sampled best
   response measures it at ≤ 0.02–0.19 bb/hand from equilibrium where that's affordable to check
   (`docs/multiway-preflop.md`).
+- `holdem/table-abstraction.ts` / `table-trainer.ts` / `table-blueprint.ts`: the whole hand for three to six
+  players, over a coarse summary of the situation, by external-sampling MCCFR (`npm run train:table`, 40
+  minutes on four cores, one 0.9 MB file `table.json`). No distance from equilibrium is claimed, only
+  measured results at the table.
 - `holdem/buckets.ts`: real, card-removal-correct, run-out-sampled percentile hand strength per board,
   cached per canonical board.
 - `holdem/isomorphism.ts`: lossless suit-symmetry board reduction (22,100 flops → 1,755 canonical ones).
@@ -392,8 +400,7 @@ claims made with it were hollow, though the code passed `tsc -b` once checked). 
 ## Deliberately not built
 
 - Omaha or other variants.
-- A multiway (3+ player) CFR solve *after the flop*. Preflop is solved (above), where the distance from
-  equilibrium can be measured; the full multiway game can't be, which is why `abstract-holdem.ts` stops at
-  heads-up.
+- A multiway (3+ player) solve with a *measured distance from equilibrium* after the flop. The table
+  blueprint covers those spots, judged by results at the table instead.
 - A UI toggle or settings screen for anything AI-related — there isn't one, by design; the bot mix is
   always on, always randomized, nothing to configure.

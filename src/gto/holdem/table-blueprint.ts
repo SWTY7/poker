@@ -5,8 +5,8 @@ import { toCardInts, type CardInt } from '../../poker/fast/cards'
 import type { PokerAction, Street } from '../../poker/game-state'
 import { preflopSeatOrder } from '../../poker/position'
 import {
-  ABSURD_SHOVE, BIG, CALL, FOLD, JAM, KEYS, PREFLOP, SEAT, SLOTS,
-  postflopKey, preflopKey, slotTargets, tableBucket, type Options,
+  BIG, CALL, FOLD, JAM, KEYS, PREFLOP, SEAT, SLOTS,
+  absurdShove, postflopKey, preflopKey, slotTargets, tableBucket, type Options,
 } from './table-abstraction'
 
 /**
@@ -17,6 +17,10 @@ import {
  * Nothing is replayed through a tree. A spot is described by what is on the
  * table now (the price, the pot, the chips left, how many are still in, who
  * has been betting), so every real spot has a row whatever sizes led to it.
+ *
+ * Two limits. Antes are not in the training, so where there are some it plays
+ * a little too tight. And seven to ten players were not trained: the extra
+ * seats play as the earliest of six, which beats having no answer.
  */
 
 export interface TableFile {
@@ -67,7 +71,7 @@ export class TableBlueprint {
     const me = obs.players.find((p) => p.id === obs.playerId)!
     const deepestOther = Math.max(...obs.players.filter((p) => p !== me && !p.folded).map((p) => p.stack + p.betThisStreet))
     const shove = Math.min(me.stack, deepestOther - me.betThisStreet)
-    const absurd = shove > ABSURD_SHOVE * (obs.potSize + obs.toCall)
+    const absurd = absurdShove(shove, obs.potSize + obs.toCall, obs.bigBlind)
     const found: WeightedAction[] = []
     let sum = 0
     for (let slot = 0; slot < SLOTS; slot++) {

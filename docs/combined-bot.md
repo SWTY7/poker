@@ -33,7 +33,8 @@ model players who are strong *and* recognisably human:
   bias test still compares against the unmodified model.
 - Discipline 1 is exactly the solve.
 - Tilt wears discipline down. The studied default is the first thing that goes when a player steams.
-- Where the solve has no answer (multiway, untrained depth), nothing changes: pure instinct.
+- Where the solve has no answer, nothing changes: pure instinct. Since 2026-12-30 that is rare: the table
+  blueprint (last section) answers every spot with three or more dealt in.
 
 `BlueprintBot.strategyFor` / `BlueprintSetBot.strategyFor` expose the solve's whole mixed strategy as legal
 table actions, instead of one sampled action, which is what the blend needs.
@@ -279,3 +280,32 @@ against the previous, more exploitable bots.
 The first heads-up run of this round, *with* the trust switch and the old baselines, measured −4.0 ± 9.3
 (recreational, 20bb). The final version measured +34.0 ± 8.9 on the same deals. Most of that difference
 is the two changes above. Some of it is run-to-run chaos, and it shouldn't all be credited to them.
+
+## A full table (2026-12-30)
+
+`npm run benchmark:table` plays six-handed with 100 big blinds, seats rotated so that every player holds every
+seat's cards, and reports bb/100 with one standard error over whole sessions. The scripted opponents are in
+`scripts/table-bots.ts`: *ABC* plays only good starting hands, bets good made hands and folds the rest; *TAG* is
+tighter by position and more aggressive. `scripts/baseline-bot/` is a frozen copy of the bots as they were
+before this section. Tuning and final deals never overlap, and nothing was tuned on the final ones.
+
+### Why the bots played badly there
+
+- **After the flop nothing was solved.** In any hand that began with three or more players the heads-up
+  blueprints answered 0 of 2,120 two-player decisions after the flop: they only recognise hands that began
+  heads-up. So every flop, turn and river at a full table was instinct, not only the crowded ones.
+- **Before the flop the book ran out.** It had no answer for 322 of 1,056 decisions (a limp, or a raise it did
+  not list). On those, instinct played 60-68% of hands for the PRO character and 55-59% for the cast.
+
+### What was tried
+
+- **The table blueprint** (`src/gto/holdem/table-*.ts`): the whole hand for three to six players, solved
+  offline by external-sampling MCCFR, the method behind Pluribus, over a coarse summary of the situation:
+  hand strength and draw on this board, price, pot, depth, position, how many opponents are left and who has
+  been betting. Kept.
+- **Which solve goes first.** The older preflop trees estimate what a called pot is worth; the table solves the
+  play after the flop too. Three seats each, tuning deals, table first against trees first: +2.0 ± 1.4 at
+  100bb, +1.6 ± 1.3 at 40bb, −0.4 ± 0.8 at 15bb. Table first plays 23% of hands and trees first 29%. Kept: table first.
+- **Habits** (`psychology/habits.ts`). The first version paid only calls a bonus and dreaded raising so much
+  that Lisbon hardly ever raised (2% of hands). Curiosity now covers every way of staying in, and the dread is
+  scaled by the character's loss aversion.

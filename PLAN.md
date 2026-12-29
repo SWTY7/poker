@@ -83,6 +83,16 @@ Graph (no file passes between lbr and vcfr, so they run in parallel worktrees):
 - [x] lbr  - [x] vcfr  - [x] review (ready)  - [x] measure: vcfr +7.7 bb/100 vs r6c, fails 10 margin; LBR too weak as a bound  - [x] record result  - [x] longer vcfr budget: 3,320 it passes vs r6c (+13.9 retest, 4x compute)  - [x] 16/32 buckets: fail vs r6c (+8.7/+7.7)  - [ ] equal-compute check (r6c at 4x iterations)
   - [ ] Phase 3 exploiter loop  - [ ] Phase 4 structural edits  - [ ] Phase 5 ship decision (human)
 
+## Stronger opponents, rising by city (2026-12-30, unattended run approved by sunwoo, branch `claude/poker-ai-jw8rjt`)
+Numbers and method: `docs/combined-bot.md`, "A full table". Choices waiting for sunwoo: `DECISIONS.md`, "Proposed".
+- [x] Measure first: `npm run benchmark:table`, scripted opponents, frozen copy of the old bots
+- [x] Cause of the loose play: no solved answer after the flop at a full table, nor after a limp
+- [x] Table blueprint for three to six players, whole hand (`npm run train:table`)
+- [x] Strength by city: discipline as a share of the way to full, casual habits early, both tested
+- [x] Sample hands read; absurd shoves fixed
+- [ ] sunwoo reviews the PR and the proposed decisions
+- [ ] Not started: more training for the table blueprint; a better heads-up blueprint (the vector CFR+ result in the RSI section), which needs its own PR
+
 ## To do
 - [ ] Table UI fixes from sunwoo's phone screenshots (2026-10-05, uncommitted on `claude/remove-timing`). Files: `src/ui/HeroZone.tsx`, `Table.tsx`, `TableHud.tsx`, `street-action.ts`, `src/styles/layout-round.css`, `table.css`, `themes.css`, `tokens.css`. Checked at 375x667, 390x844 and 430x932.
   - [x] 1. Hero panel: 2-row grid, bigger stack pill, hand chip, reserved To-call, padding above divider
