@@ -309,3 +309,13 @@ before this section. Tuning and final deals never overlap, and nothing was tuned
 - **Habits** (`psychology/habits.ts`). The first version paid only calls a bonus and dreaded raising so much
   that Lisbon hardly ever raised (2% of hands). Curiosity now covers every way of staying in, and the dread is
   scaled by the character's loss aversion.
+- **The climb.** With habits fading as fast as discipline grew, *ABC* already lost in Macau and lost most in
+  Monte Carlo (−19 ± 6 on tuning deals). Habits now fade later, and the extra level of reasoning starts in
+  Singapore, not Macau: tuning gave +17 ± 9 in Macau and −4 ± 7 in Monte Carlo.
+
+### Final measurement, fixed before it was run
+
+Final deals, bots frozen. *ABC* against the new bots: 400 sessions of 72 hands in each of Singapore, Las Vegas
+and Sydney, 150 in every other city, and 150 against the plain cast and the PRO bots. New against old bots,
+three seats each: 300 sessions for Sydney, 150 for the cast and for PRO. The tight-aggressive, always-call and
+always-raise scripts against cast, PRO and Sydney: 60 each. Old bots: the same cities at 150, scripts at 60.
