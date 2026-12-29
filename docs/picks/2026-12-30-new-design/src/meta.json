@@ -18,5 +18,15 @@
   "end": "Showdown. The two best hands, one above the other.",
   "tour": "World Tour. A plain list, with the next city opened up.",
   "ph": "On a phone."
+ },
+ "c": {
+  "name": "Broadcast",
+  "idea": "Watch your own game like a TV final. Cameras on every player, and the numbers you need beside them.",
+  "note": "Every number, like a TV final",
+  "fp": "The table, in Cameras view. The big feed follows whoever just acted.",
+  "top": "Table view swaps the cameras for the table. The numbers stay put.",
+  "end": "Showdown, with a replay of your chances street by street.",
+  "tour": "World Tour. A route map, with who is playing and what it pays.",
+  "ph": "On a phone."
  }
 }
