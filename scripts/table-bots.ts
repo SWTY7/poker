@@ -1,6 +1,8 @@
 import type { Agent } from '../src/ai/agent'
 import type { AIObservation } from '../src/ai/observation'
+import type { Fundamentals } from '../src/ai/psychology/psych-bot'
 import type { PokerAction } from '../src/poker/game-state'
+import type { Rng } from '../src/utils/random'
 import { classOf } from '../src/math/combos'
 import { OPEN_PERCENT, classStrengthOrder } from '../src/math/realization'
 import { evaluate7, evaluateHand, categoryRankOfScore, PAIR, STRAIGHT, TWO_PAIR } from '../src/poker/fast/eval7'
@@ -172,5 +174,27 @@ export class TagPlayer implements Agent {
     if (made === 2) return raised || (obs.street === 'river' && price > 0.33) ? giveUp(obs) : toCall(obs)
     if (draw) return !raised && rivals === 1 && obs.street === 'flop' ? raiseTo(obs, 3 * obs.currentBet) : price <= 0.28 ? toCall(obs) : giveUp(obs)
     return made === 1 && rivals === 1 && obs.street === 'flop' && price <= 0.26 ? toCall(obs) : giveUp(obs)
+  }
+}
+
+/** Plays a solved strategy as it is, with no character. Checks or folds where it has no answer. */
+export class SolvedPlayer implements Agent {
+  private source: Fundamentals
+  private rng: Rng
+
+  constructor(source: Fundamentals, rng: Rng) {
+    this.source = source
+    this.rng = rng
+  }
+
+  decideAction(obs: AIObservation): PokerAction {
+    let roll = this.rng()
+    const mix = this.source.strategyFor(obs)
+    for (const { action, probability } of mix ?? []) {
+      roll -= probability
+      if (roll <= 0) return action
+    }
+    if (mix?.length) return mix[mix.length - 1].action
+    return { playerId: obs.playerId, type: obs.legalActions.includes('check') ? 'check' : 'fold' }
   }
 }

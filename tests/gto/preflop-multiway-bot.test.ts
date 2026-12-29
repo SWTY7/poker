@@ -8,7 +8,7 @@ import { MultiwayPreflopBook } from '../../src/gto/holdem/preflop-multiway-bot'
 import type { MultiwayStrategyFile } from '../../src/gto/holdem/preflop-multiway'
 
 const load = (name: string) => JSON.parse(readFileSync(`src/gto/holdem/${name}`, 'utf-8')) as MultiwayStrategyFile
-const book = new MultiwayPreflopBook([load('preflop-6max-100.json'), load('preflop-3max-20.json')])
+const book = new MultiwayPreflopBook([load('preflop-6max-100.json'), load('preflop-3max-20.json')], { table: null })
 
 const card = (spec: string): Card => ({
   rank: spec.slice(0, -1) as Card['rank'],
@@ -115,10 +115,18 @@ describe('looking a real spot up in the multiway preflop book', () => {
   })
 
   it('counts what it was asked and what it answered', () => {
-    const counted = new MultiwayPreflopBook([load('preflop-6max-100.json')])
+    const counted = new MultiwayPreflopBook([load('preflop-6max-100.json')], { table: null })
     counted.strategyFor(spot('UTG', ['As', 'Ad'], []))
     counted.strategyFor(spot('MP', ['As', 'Kd'], [call('UTG')]))
     expect(counted.asked).toBe(2)
     expect(counted.answered).toBe(1)
+  })
+  it('leaves limps and later streets to the table blueprint, and the rest to the trees', () => {
+    const both = new MultiwayPreflopBook([load('preflop-6max-100.json')])
+    const limped = both.strategyFor(spot('MP', ['As', 'Ad'], [call('UTG')]))!
+    const raising = limped.filter((o) => o.action.type !== 'fold' && o.action.type !== 'call').reduce((sum, o) => sum + o.probability, 0)
+    expect(raising).toBeGreaterThan(0.5)
+    const open = spot('UTG', ['As', 'Ad'], [])
+    expect(both.strategyFor(open)).toEqual(book.strategyFor(open))
   })
 })

@@ -151,7 +151,7 @@ describe('seating', () => {
     for (const seat of rivals) {
       if (seat.kind !== 'rival') continue
       const base = rivalProfile(seat.rival)
-      expect(seat.profile.discipline).toBeCloseTo(Math.min(base.discipline + city.discipline, 1))
+      expect(seat.profile.discipline).toBeCloseTo(base.discipline + (1 - base.discipline) * city.discipline)
       expect(seat.profile.level).toBe(base.level + city.level)
     }
   })

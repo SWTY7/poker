@@ -10,6 +10,7 @@ import { BlueprintSetBot } from '../src/gto/holdem/blueprint-set'
 import type { BlueprintFile } from '../src/gto/holdem/blueprint'
 import type { MultiwayStrategyFile } from '../src/gto/holdem/preflop-multiway'
 import { MultiwayPreflopBook } from '../src/gto/holdem/preflop-multiway-bot'
+import { TableBlueprint, type TableFile } from '../src/gto/holdem/table-blueprint'
 import { Deck } from '../src/poker/deck'
 import { HoldemEngine } from '../src/poker/game-engine'
 import type { GameState } from '../src/poker/game-state'
@@ -20,7 +21,7 @@ import { MultiwayPreflopBook as OldPreflopBook } from './baseline-bot/holdem/pre
 import { OpponentModel as OldOpponentModel } from './baseline-bot/psychology/opponent-model'
 import { CAST as OLD_CAST, PRO as OLD_PRO, randomizeProfile as oldRandomize } from './baseline-bot/psychology/profile'
 import { PsychBot as OldPsychBot, firstAnswer as oldFirstAnswer } from './baseline-bot/psychology/psych-bot'
-import { AbcPlayer, AlwaysCall, AlwaysRaise, TagPlayer } from './table-bots'
+import { AbcPlayer, AlwaysCall, AlwaysRaise, SolvedPlayer, TagPlayer } from './table-bots'
 
 /**
  * How strong the bots are at a full table.
@@ -30,7 +31,11 @@ import { AbcPlayer, AlwaysCall, AlwaysRaise, TagPlayer } from './table-bots'
  *
  * hero / field   abc, tag, call, raise (scripts), or new:X / old:X, where X is
  *                cast, pro or a World Tour city, `new` is the code in src/ and
- *                `old` the frozen copy in scripts/baseline-bot.
+ *                `old` the frozen copy in scripts/baseline-bot. Or solved:X, the
+ *                solved strategies alone with no character: X is table (the
+ *                table blueprint), book (preflop solves, then the table) or
+ *                today (preflop solves, then the heads-up blueprints).
+ * table          another table blueprint file, to try one before shipping it
  * heroes         seats the hero side holds, 1 or 3 (default 1)
  * deals          tuning (default) or final: two sets of deals that never overlap
  *
@@ -67,15 +72,25 @@ interface SessionResult {
 
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf-8')) as T
 
-function loadFundamentals(): { now: Fundamentals; old: Fundamentals } {
+interface Solved {
+  now: Fundamentals
+  old: Fundamentals
+  alone: Record<string, Fundamentals>
+}
+
+function loadFundamentals(tablePath?: string): Solved {
   const dir = 'src/gto/holdem'
   const blueprints = [10, 20, 40, 75].map((d) => readJson<BlueprintFile>(`${dir}/blueprint-${d}.json`))
   const preflop = readdirSync(dir)
     .filter((name) => /^preflop-\dmax-\d+\.json$/.test(name))
     .map((name) => readJson<MultiwayStrategyFile>(`${dir}/${name}`))
+  const old = () => oldFirstAnswer(new OldPreflopBook(preflop), new OldBlueprintSetBot(blueprints, { rng: createRng(1) }))
+  const table = new TableBlueprint(readJson<TableFile>(tablePath ?? `${dir}/table.json`))
+  const book = new MultiwayPreflopBook(preflop, { table })
   return {
-    now: firstAnswer(new MultiwayPreflopBook(preflop), new BlueprintSetBot(blueprints, { rng: createRng(1) })),
-    old: oldFirstAnswer(new OldPreflopBook(preflop), new OldBlueprintSetBot(blueprints, { rng: createRng(1) })),
+    now: firstAnswer(book, new BlueprintSetBot(blueprints, { rng: createRng(1) })),
+    old: old(),
+    alone: { table, book, today: old() },
   }
 }
 
@@ -88,7 +103,7 @@ interface Table {
 type Maker = (table: Table, seed: number) => Agent
 
 /** `count` players of a kind. The same seed gives old and new the same characters. */
-function makers(kind: string, count: number, rng: Rng, solved: { now: Fundamentals; old: Fundamentals }): Maker[] {
+function makers(kind: string, count: number, rng: Rng, solved: Solved): Maker[] {
   const scripts: Record<string, () => Agent> = {
     abc: () => new AbcPlayer(),
     tag: () => new TagPlayer(),
@@ -97,6 +112,10 @@ function makers(kind: string, count: number, rng: Rng, solved: { now: Fundamenta
   }
   if (scripts[kind]) return Array.from({ length: count }, () => () => scripts[kind]())
   const [generation, table] = kind.split(':')
+  if (generation === 'solved') {
+    if (!solved.alone[table]) throw new Error(`Unknown player ${kind}`)
+    return Array.from({ length: count }, () => (_: Table, seed: number) => new SolvedPlayer(solved.alone[table], createRng(seed)))
+  }
   if (!table || !['new', 'old'].includes(generation)) throw new Error(`Unknown player ${kind}`)
   const old = generation === 'old'
   let profiles: PsychProfile[]
@@ -150,7 +169,7 @@ function countHand(state: GameState, id: string, into: Stats): void {
   if (state.street === 'showdown' && !folded) into.showdown++
 }
 
-export function playSession(session: number, firstSeed: number, heroKind: string, fieldKind: string, heroes: number, solved: { now: Fundamentals; old: Fundamentals }): SessionResult {
+export function playSession(session: number, firstSeed: number, heroKind: string, fieldKind: string, heroes: number, solved: Solved): SessionResult {
   const seed = firstSeed + session * 1000
   const heroMakers = makers(heroKind, heroes, createRng(seed), solved)
   const fieldMakers = makers(fieldKind, SEATS - heroes, createRng(seed), solved)
@@ -246,13 +265,16 @@ export default async function main(args: string[]): Promise<void> {
 
   mkdirSync(RESULTS, { recursive: true })
   const file = `${RESULTS}/${[label, hero, 'vs', field, `x${heroes}`, deals].filter(Boolean).join('-').replaceAll(':', '_')}.jsonl`
-  const done = (): SessionResult[] =>
-    existsSync(file) ? readFileSync(file, 'utf-8').split('\n').filter(Boolean).map((line) => JSON.parse(line) as SessionResult) : []
+  // By session, so that one played twice (a run restarted too early) counts once.
+  const done = (): SessionResult[] => {
+    const lines = existsSync(file) ? readFileSync(file, 'utf-8').split('\n').filter(Boolean) : []
+    return [...new Map(lines.map((line) => JSON.parse(line) as SessionResult).map((r) => [r.session, r])).values()]
+  }
   const finished = new Set(done().map((r) => r.session))
   const wanted = Array.from({ length: sessions }, (_, i) => i).filter((s) => !finished.has(s))
 
   if (options.job !== undefined || jobs === 1) {
-    const solved = loadFundamentals()
+    const solved = loadFundamentals(options.table)
     for (const session of wanted) {
       if (session % jobs !== Number(options.job ?? 0)) continue
       appendFileSync(file, `${JSON.stringify(playSession(session, firstSeed, hero, field, heroes, solved))}\n`)

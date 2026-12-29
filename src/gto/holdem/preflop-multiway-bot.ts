@@ -12,6 +12,8 @@ import {
   type PreflopLetter,
   type TreeNode,
 } from './preflop-multiway'
+import { TableBlueprint, type TableFile } from './table-blueprint'
+import shippedTable from './table.json'
 
 /**
  * The multiway preflop solves (preflop-multiway.ts), looked up from a real
@@ -22,8 +24,12 @@ import {
  * each real action becomes the tree's letter for it (a raise is "the raise",
  * whatever its exact size; a raise of most of a stack is all in), and the
  * spot is found if every step is one the tree has. A limp, a check, or a
- * line the file didn't ship is a spot the book doesn't cover — the answer is
- * null, and the player decides on their own, as they would without a book.
+ * line the file didn't ship is a spot the tree doesn't cover.
+ *
+ * Everything the tree cannot answer goes to the table blueprint
+ * (table-blueprint.ts): limped pots, unusual raises, and every street after
+ * the flop, however many players are left. The two ship together because the
+ * app loads one object for games of three or more.
  *
  * The answer comes back as real table actions: a raise at the tree's size
  * for the real price of the pot (2.5 big blinds to open, 3x to 3-bet, and
@@ -42,9 +48,12 @@ export interface MultiwayBookOptions {
    * still use it. Default [0.5, 2]: the 100bb solve answers for 50-200bb.
    */
   depthBand?: [number, number]
+  /** Answers what the preflop trees cannot. Default the shipped table blueprint; null for the trees alone. */
+  table?: TableBlueprint | null
 }
 
 export class MultiwayPreflopBook {
+  private table: TableBlueprint | null
   private entries: Entry[]
   private band: [number, number]
   /** How often it was consulted and how often it had an answer, for diagnostics. */
@@ -58,9 +67,14 @@ export class MultiwayPreflopBook {
       decoded: new Map(),
     }))
     this.band = options.depthBand ?? [0.5, 2]
+    this.table = options.table === undefined ? new TableBlueprint(shippedTable as unknown as TableFile) : options.table
   }
 
   strategyFor(obs: AIObservation): WeightedAction[] | null {
+    return this.fromTree(obs) ?? this.table?.strategyFor(obs) ?? null
+  }
+
+  private fromTree(obs: AIObservation): WeightedAction[] | null {
     if (obs.street !== 'preflop' || obs.ownCards.length !== 2 || !(obs.bigBlind > 0)) return null
     const seated = obs.players.filter((p) => p.position !== null)
     const n = seated.length
