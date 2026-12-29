@@ -90,6 +90,8 @@ Numbers and method: `docs/combined-bot.md`, "A full table". Choices waiting for 
 - [x] Table blueprint for three to six players, whole hand (`npm run train:table`)
 - [x] Strength by city: discipline as a share of the way to full, casual habits early, both tested
 - [x] Sample hands read; absurd shoves fixed
+- [x] Bets over the pot after the flop now have a solved answer (found because the first final measurement missed its duplicate target)
+- [ ] Second final measurement on fresh deals
 - [ ] sunwoo reviews the PR and the proposed decisions
 - [ ] Not started: more training for the table blueprint; a better heads-up blueprint (the vector CFR+ result in the RSI section), which needs its own PR
 
