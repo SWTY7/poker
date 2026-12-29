@@ -1,0 +1,22 @@
+{
+ "a": {
+  "name": "First Seat",
+  "idea": "You are sitting in the room. Real cards, real chips, real faces, and a brass dial for your bet.",
+  "note": "You are in the room",
+  "fp": "The table, from your seat. Fold and Call are buttons; turn the dial and press it to raise.",
+  "top": "The same moment from above, one tap away.",
+  "end": "Showdown. The five winning cards light up.",
+  "tour": "World Tour. Swipe from room to room; the next one is dark until you earn it.",
+  "ph": "On a phone."
+ },
+ "b": {
+  "name": "Quiet",
+  "idea": "Your cards, the pot, one decision. Everything else waits until you ask for it.",
+  "note": "Your cards and one decision",
+  "fp": "The table, in Hand view. One slider: left to fold, right to raise, press to play.",
+  "top": "Table view shows everyone. Here the slider is on a raise.",
+  "end": "Showdown. The two best hands, one above the other.",
+  "tour": "World Tour. A plain list, with the next city opened up.",
+  "ph": "On a phone."
+ }
+}

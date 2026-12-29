@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf8><script type=importmap>{"imports":{"three":"/three/three.module.js"}}</script><body style="margin:0;background:#c98"><script type=module>
+import * as THREE from 'three';import {buildPerson} from './people.js';import {renderAccum} from './accum.js'
+const q=new URLSearchParams(location.search),J=JSON.parse(q.get('j')),n=+q.get('n')||24
+for(const s of J.shots){const S=new THREE.Scene();S.add(buildPerson(s.id,{res:J.res||.9,...s.p}));const yaw=s.yaw??.2,c=new THREE.PerspectiveCamera(s.fov||26,s.w/s.h,.1,50),d=s.d||6.2;c.position.set(Math.sin(yaw)*d,s.y??.05,Math.cos(yaw)*d);c.lookAt(s.ax||0,s.ay??-.62,0)
+const cv=await renderAccum({scene:S,camera:c,w:s.w,h:s.h,samples:s.n||n,alpha:true,shadow:2048,extent:2.6,center:[0,-.5,0],lights:[{pos:[2.4,2.4,3.4],size:.8,vert:1,target:[0,-.3,0],color:'#fff0dc',i:62},{pos:[-3,1.6,-2.6],size:.6,vert:1,target:[0,-.1,0],color:s.rim||'#ffd9b8',i:60},{pos:[3,1.8,-2.8],size:.6,vert:1,target:[0,-.1,0],color:s.rim2||'#d5e2ff',i:36}],dome:{full:1,i:1.5,fn:v=>[.95+.1*v.x,.93,1-.1*v.x]},env:{panels:[{w:4,h:4,pos:[4,3,4],color:'#fff',i:4},{w:2,h:5,pos:[-5,1,1],color:'#cfe0ff',i:2}]},envI:.4,exposure:s.exp||.85})
+cv.dataset.name=s.name;cv.style.maxHeight='500px';document.body.append(cv)}
+document.title='done'</script>
