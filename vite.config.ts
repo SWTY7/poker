@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin } from 'vite'
+import type { Plugin } from 'vite'
+import { configDefaults, defineConfig } from 'vitest/config'
 import { buildPrecacheList, renderSw } from './src/pwa/precache.ts'
 
 function walk(dir: string): string[] {
@@ -40,4 +41,8 @@ function serviceWorker(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [react(), serviceWorker()],
+  test: {
+    // Keep vitest defaults, and also skip stale agent worktrees under .claude/.
+    exclude: [...configDefaults.exclude, '.claude/**', 'node_modules/**'],
+  },
 })
