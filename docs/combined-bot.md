@@ -313,9 +313,27 @@ before this section. Tuning and final deals never overlap, and nothing was tuned
   Monte Carlo (−19 ± 6 on tuning deals). Habits now fade later, and the extra level of reasoning starts in
   Singapore, not Macau: tuning gave +17 ± 9 in Macau and −4 ± 7 in Monte Carlo.
 
-### Final measurement, fixed before it was run
+### First final measurement, and what it led to
 
-Final deals, bots frozen. *ABC* against the new bots: 400 sessions of 72 hands in each of Singapore, Las Vegas
-and Sydney, 150 in every other city, and 150 against the plain cast and the PRO bots. New against old bots,
-three seats each: 300 sessions for Sydney, 150 for the cast and for PRO. The tight-aggressive, always-call and
-always-raise scripts against cast, PRO and Sydney: 60 each. Old bots: the same cities at 150, scripts at 60.
+Planned beforehand on the final deals and stopped part way, because it showed a miss. Kept here because it
+counts: *ABC* against the new bots made −4.1 ± 2.7 in Sydney, −8.2 ± 3.4 in Las Vegas and −5.7 ± 3.3 in
+Singapore (400 sessions each), and three new Sydney bots beat three old ones by only +7.1 ± 4.8 (300 sessions).
+
+Looking for the reason on tuning deals: the solved table played on its own beat the old Sydney bots by
++31.1 ± 4.8, but the characters following it to the letter made −3.4 ± 5.7. The table had **no answer to a bet
+over the pot after the flop** with deep stacks, because training never made one. There the characters fell back
+on instinct, which called 54% and raised 12% of the time. The old bots bet one and a half pots often, and a
+person can too. Training now allows such a bet in 30% of hands (77M hands, same file size), and a huge raise it
+never saw is read as the same raise with less behind. In ordinary play the new table is level with the previous
+one (+0.0 ± 1.7). New Sydney against old Sydney went from −3 to +23.4 ± 6.5, still on tuning deals.
+
+### Second final measurement, fixed before it was run
+
+A third set of deals (`--deals=final2`), never used before, bots frozen. One session is 72 hands.
+
+- *ABC* against the new bots: 600 sessions in Sydney and in Las Vegas, 300 in Singapore, 150 in each other city.
+  "Late cities" means these last three; the target is judged on all of their sessions together, and each city
+  is reported too. 100 sessions against the plain cast and 100 against PRO.
+- Three new against three old bots, duplicate: Sydney 300 sessions, cast 100, PRO 100.
+- The tight-aggressive, always-call and always-raise scripts against new and old cast, PRO and Sydney: 40 each.
+- *ABC* against the old bots in every city, cast and PRO: 100 each.
