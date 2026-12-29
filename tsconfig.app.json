@@ -22,5 +22,7 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  /* A recorded RSI experiment: rsi/ledger.jsonl holds its hash, so the file stays byte for byte. */
+  "exclude": ["src/gto/variants/candidates/r4b.ts"]
 }
