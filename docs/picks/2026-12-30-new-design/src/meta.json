@@ -28,5 +28,15 @@
   "end": "Showdown, with a replay of your chances street by street.",
   "tour": "World Tour. A route map, with who is playing and what it pays.",
   "ph": "On a phone."
+ },
+ "d": {
+  "name": "Poster",
+  "idea": "Every screen is a poster. Huge type, flat colour, and buttons too big to miss.",
+  "note": "Huge, loud and flat",
+  "fp": "The table. Drag the orange block up and it grows with your raise.",
+  "top": "See the table: the players spread out like rays around the pot.",
+  "end": "Showdown. One number, and the five cards that won it.",
+  "tour": "World Tour. One poster open at a time. Each city has its own colours.",
+  "ph": "On a phone."
  }
 }
