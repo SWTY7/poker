@@ -18,6 +18,7 @@
     "pilot:texture": "node scripts/run.mjs scripts/pilot-texture-abstraction.ts",
     "compare:blueprints": "node scripts/run.mjs scripts/compare-blueprints.ts",
     "benchmark:pro": "node scripts/run.mjs scripts/benchmark-pro.ts",
+    "benchmark:table": "node scripts/run.mjs scripts/benchmark-table.ts",
     "calibrate:reads": "node scripts/run.mjs scripts/calibrate-reads.ts",
     "lab": "node scripts/run.mjs scripts/personality-lab.ts",
     "train:preflop": "node scripts/run.mjs scripts/train-preflop-multiway.ts"
