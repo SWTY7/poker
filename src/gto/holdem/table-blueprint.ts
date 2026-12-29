@@ -6,7 +6,7 @@ import type { PokerAction, Street } from '../../poker/game-state'
 import { preflopSeatOrder } from '../../poker/position'
 import {
   BIG, CALL, FOLD, JAM, KEYS, PREFLOP, SEAT, SLOTS,
-  absurdShove, postflopKey, preflopKey, slotTargets, tableBucket, type Options,
+  absurdShove, postflopKey, preflopKey, slotTargets, tableBucket, type Options, type PostflopSpot,
 } from './table-abstraction'
 
 /**
@@ -65,7 +65,7 @@ export class TableBlueprint {
   }
 
   strategyFor(obs: AIObservation): WeightedAction[] | null {
-    const key = this.look(obs)
+    const key = this.trained(this.look(obs))
     if (key === null) return null
     this.asked++
     const me = obs.players.find((p) => p.id === obs.playerId)!
@@ -76,8 +76,7 @@ export class TableBlueprint {
     let sum = 0
     for (let slot = 0; slot < SLOTS; slot++) {
       if (this.targets[slot] === 0) continue
-      const at = key * SLOTS + slot
-      const weight = (this.rows[at >> 1] >> (at & 1 ? 4 : 0)) & LEVELS
+      const weight = this.weight(key, slot)
       if (weight === 0) continue
       const played = slot === JAM && absurd && this.targets[BIG] > 0 ? BIG : slot
       const action = realise(obs, played, this.targets[played])
@@ -92,17 +91,32 @@ export class TableBlueprint {
     return found
   }
 
-  /** The row for this spot, with the open bets left in `targets`; null where the table does not apply. */
-  private look(obs: AIObservation): number | null {
+  /**
+   * The first of these rows that training reached. A huge raise with deep
+   * stacks behind is one it never saw; the same raise with less behind is the
+   * closest it knows.
+   */
+  private trained(keys: number[]): number | null {
+    const open = (key: number) => this.targets.some((target, slot) => target > 0 && this.weight(key, slot) > 0)
+    return keys.find(open) ?? keys[0] ?? null
+  }
+
+  private weight(key: number, slot: number): number {
+    const at = key * SLOTS + slot
+    return (this.rows[at >> 1] >> (at & 1 ? 4 : 0)) & LEVELS
+  }
+
+  /** The row for this spot and then its closest relatives, with the open bets left in `targets`; none where the table does not apply. */
+  private look(obs: AIObservation): number[] {
     const street = STREETS.indexOf(obs.street)
-    if (street < 0 || obs.ownCards.length !== 2 || !(obs.bigBlind > 0)) return null
+    if (street < 0 || obs.ownCards.length !== 2 || !(obs.bigBlind > 0)) return []
     const seated = obs.players.filter((p) => p.position !== null)
-    if (seated.length < 3) return null
+    if (seated.length < 3) return []
     const order = preflopSeatOrder(seated.length)
     const seats = new Map(seated.map((p) => [p.id, Math.min(seated.length - 1 - order.indexOf(p.position!), SEAT.EARLY)]))
     const me = seated.find((p) => p.id === obs.playerId)
     const others = seated.filter((p) => p.id !== obs.playerId && !p.folded)
-    if (!me || others.length === 0) return null
+    if (!me || others.length === 0) return []
 
     let level = 0
     let raises = 0
@@ -158,12 +172,13 @@ export class TableBlueprint {
       bigBlind: obs.bigBlind,
       smallBlind: mySeat === SEAT.SB,
       limping: false,
+      overbets: false,
       outOfPosition: raiserSeat >= 0 && afterFlop(mySeat) < afterFlop(raiserSeat),
     }
     slotTargets(options, this.targets)
     const hole = toCardInts(obs.ownCards) as [CardInt, CardInt]
     if (street === PREFLOP) {
-      return preflopKey(
+      const key = preflopKey(
         {
           seat: mySeat,
           raises,
@@ -175,23 +190,23 @@ export class TableBlueprint {
         },
         classOf(hole[0], hole[1]),
       )
+      return [key]
     }
     const toCall = Math.min(obs.toCall, me.stack)
-    return postflopKey(
-      {
-        street,
-        opponents: others.length,
-        behind: others.some((p) => p.stack > 0 && !acted.has(p.id)),
-        raises,
-        toCall,
-        pot: obs.potSize,
-        behindStack: Math.min(me.stack, toCall + Math.max(...others.map((p) => p.stack))),
-        lead: lead === null ? 'none' : lead === me.id ? 'me' : 'other',
-        streetsBet,
-        preflopRaises,
-      },
-      tableBucket(hole, toCardInts(obs.communityCards)),
-    )
+    const spot: PostflopSpot = {
+      street,
+      opponents: others.length,
+      behind: others.some((p) => p.stack > 0 && !acted.has(p.id)),
+      raises,
+      toCall,
+      pot: obs.potSize,
+      behindStack: Math.min(me.stack, toCall + Math.max(...others.map((p) => p.stack))),
+      lead: lead === null ? 'none' : lead === me.id ? 'me' : 'other',
+      streetsBet,
+      preflopRaises,
+    }
+    const bucket = tableBucket(hole, toCardInts(obs.communityCards))
+    return [1, 1 / 2, 1 / 4, 1 / 8].map((share) => postflopKey({ ...spot, behindStack: share * spot.behindStack }, bucket))
   }
 }
 

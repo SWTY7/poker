@@ -35,10 +35,14 @@ import { AbcPlayer, AlwaysCall, AlwaysRaise, SolvedPlayer, TagPlayer } from './t
  *                `old` the frozen copy in scripts/baseline-bot. Or solved:X, the
  *                solved strategies alone with no character: X is table (the
  *                table blueprint), book (preflop solves, then the table) or
- *                today (preflop solves, then the heads-up blueprints).
+ *                today (preflop solves, then the heads-up blueprints), or
+ *                shipped (the table blueprint in src/, whatever --table says).
+ *                new:X@.8,0,2,.5 gives everyone that discipline, habits and
+ *                level instead of their own, and that share of their tilt,
+ *                to try a setting
  * table          another table blueprint file, to try one before shipping it
  * heroes         seats the hero side holds, 1 or 3 (default 1)
- * deals          tuning (default) or final: two sets of deals that never overlap
+ * deals          tuning (default), final or final2: sets of deals that never overlap
  * stack          big blinds everyone starts each hand with (default 100)
  *
  * Six-handed, topped up before every hand. A session is 12
@@ -56,7 +60,7 @@ const STACK = 100 * BIG_BLIND
 /** The stacks everyone starts each hand with, in chips. */
 let stackSize = STACK
 const RESULTS = 'bench-results'
-const FIRST_SEED = { tuning: 10_000_000, final: 900_000_000 }
+const FIRST_SEED = { tuning: 10_000_000, final: 900_000_000, final2: 1_900_000_000 }
 
 /** Counts for one side of the table, summed over its seats. */
 const STATS = ['hands', 'vpip', 'pfr', 'threeBet', 'threeBetChance', 'faced', 'folded', 'sawFlop', 'showdown', 'decisions', 'ms', 'maxMs', 'over150'] as const
@@ -95,7 +99,7 @@ function loadFundamentals(tablePath?: string): Solved {
   return {
     now: firstAnswer(book, new BlueprintSetBot(blueprints, { rng: createRng(1) })),
     old: old(),
-    alone: { table, book: new MultiwayPreflopBook(preflop, { table, treesFirst: true }), today: old() },
+    alone: { table, shipped: new TableBlueprint(readJson<TableFile>(`${dir}/table.json`)), book: new MultiwayPreflopBook(preflop, { table, treesFirst: true }), today: old() },
   }
 }
 
@@ -116,7 +120,8 @@ function makers(kind: string, count: number, rng: Rng, solved: Solved): Maker[] 
     raise: () => new AlwaysRaise(),
   }
   if (scripts[kind]) return Array.from({ length: count }, () => () => scripts[kind]())
-  const [generation, table] = kind.split(':')
+  const [generation, seating] = kind.split(':')
+  const [table, dials] = seating?.split('@') ?? []
   if (generation === 'solved') {
     if (!solved.alone[table]) throw new Error(`Unknown player ${kind}`)
     return Array.from({ length: count }, () => (_: Table, seed: number) => new SolvedPlayer(solved.alone[table], createRng(seed)))
@@ -131,6 +136,11 @@ function makers(kind: string, count: number, rng: Rng, solved: Solved): Maker[] 
     shuffle(profiles, rng)
   } else {
     profiles = old ? baselineEvent(table, rng) : planEvent(table, rng).map((seat) => seat.profile)
+  }
+  if (dials) {
+    if (old) throw new Error('The old bots are frozen')
+    const [discipline, habits, level, tilt = 1] = dials.split(',').map(Number)
+    profiles = profiles.map((p) => ({ ...p, discipline, habits, level, tilt: { ...p.tilt, kappa: p.tilt.kappa * tilt } }))
   }
   return Array.from({ length: count }, (_, i) => (reads: Table, seed: number) => {
     const profile = profiles[i % profiles.length]
@@ -267,7 +277,7 @@ export default async function main(args: string[]): Promise<void> {
   const jobs = Number(options.jobs ?? 4)
   if (options.stack) stackSize = Number(options.stack) * BIG_BLIND
   const firstSeed = FIRST_SEED[deals as keyof typeof FIRST_SEED]
-  if (!firstSeed) throw new Error('--deals is tuning or final')
+  if (!firstSeed) throw new Error('--deals is tuning, final or final2')
 
   mkdirSync(RESULTS, { recursive: true })
   const file = `${RESULTS}/${[label, hero, 'vs', field, `x${heroes}`, options.stack && `${options.stack}bb`, options.table && basename(options.table, '.json'), deals].filter(Boolean).join('-').replaceAll(':', '_')}.jsonl`

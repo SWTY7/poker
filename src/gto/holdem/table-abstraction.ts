@@ -280,6 +280,8 @@ export interface Options {
   smallBlind: boolean
   /** Whether the first player in may limp. The table's own players don't; training has some who do. */
   limping: boolean
+  /** Whether a bet of one and a half pots is on the menu after the flop (in the all-in slot, when all-in is out of reach). */
+  overbets: boolean
 }
 
 export const MAX_BETS = { preflop: 4, postflop: 3 }
@@ -287,6 +289,7 @@ export const MAX_BETS = { preflop: 4, postflop: 3 }
 const COMMITTED = 0.6
 /** All-in is on the menu when the chips that can go in are at most this many pots. */
 const JAM_POTS = 2.2
+const OVERBET = 1.5
 
 /**
  * An all-in for more than this many pots risks far more than it can win, and
@@ -343,4 +346,5 @@ export function slotTargets(o: Options, out: Float64Array): void {
     if (afterCall * 0.75 < COMMITTED * room) out[BIG] = o.level + afterCall * 0.75
   } else if (afterCall * 0.65 < COMMITTED * room) out[BIG] = o.level + afterCall * 0.65
   if (out[BIG] === 0 || room <= JAM_POTS * afterCall) out[JAM] = most
+  else if (o.overbets && o.raises === 0) out[JAM] = o.level + OVERBET * afterCall
 }

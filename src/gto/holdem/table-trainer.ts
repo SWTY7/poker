@@ -58,6 +58,8 @@ const SIZE = RAISED + N
 const MAX_PLIES = 200
 /** Share of training hands in which players may limp in. */
 const LIMPING = 0.3
+/** Share in which they may bet one and a half pots after the flop. */
+const OVERBETS = 0.3
 
 export class TableTrainer {
   /** Hands learned from, counted once per seat. */
@@ -73,7 +75,7 @@ export class TableTrainer {
   private strength = new Float64Array(N)
   private bucket = new Uint8Array(N * 4)
   private deck = Uint8Array.from({ length: 52 }, (_, i) => i)
-  private options: Options = { street: 0, level: 0, committed: 0, stack: 0, opponentMax: 0, pot: 0, raises: 0, callers: 0, bigBlind: 1, outOfPosition: false, smallBlind: false, limping: false }
+  private options: Options = { street: 0, level: 0, committed: 0, stack: 0, opponentMax: 0, pot: 0, raises: 0, callers: 0, bigBlind: 1, outOfPosition: false, smallBlind: false, limping: false, overbets: false }
   private pre: PreflopSpot = { seat: 0, raises: 0, callers: 0, raiser: -1, raisedBefore: false, level: 1, depth: 100 }
   private post: PostflopSpot = { street: 1, opponents: 1, behind: false, raises: 0, toCall: 0, pot: 0, behindStack: 0, lead: 'none', streetsBet: 0, preflopRaises: 0 }
   private pool: BoardPool
@@ -95,6 +97,9 @@ export class TableTrainer {
     // Limping in is a losing habit the solved players drop, but people do it,
     // so in some hands it is allowed: that is where limped pots are learned.
     this.options.limping = rng() < LIMPING
+    // The solved players rarely need a bet over the pot, but people make them:
+    // in some hands it is allowed, so that there is an answer to one.
+    this.options.overbets = rng() < OVERBETS
     const uneven = rng() < 0.35
     for (let i = 0; i < n; i++) row[STACK + i] = uneven ? Math.max(3, depth * Math.exp((rng() - 0.5) * 1.6)) : depth
     for (let i = 0; i < n; i++) row[TO_ACT + i] = 1

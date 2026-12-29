@@ -40,7 +40,7 @@ describe('grouping hands on a board', () => {
 })
 
 const facing = (over: Partial<Options>): Options => ({
-  street: 1, level: 0, committed: 0, stack: 1000, opponentMax: 1000, pot: 60, raises: 0, callers: 0, bigBlind: 10, outOfPosition: false, smallBlind: false, limping: false, ...over,
+  street: 1, level: 0, committed: 0, stack: 1000, opponentMax: 1000, pot: 60, raises: 0, callers: 0, bigBlind: 10, outOfPosition: false, smallBlind: false, limping: false, overbets: false, ...over,
 })
 const targetsFor = (over: Partial<Options>) => {
   const out = new Float64Array(SLOTS)
@@ -112,6 +112,27 @@ describe('at a real table', () => {
     const mix = shipped.strategyFor({ ...obs, ownCards: [card('5', 'spades'), card('5', 'hearts')] })!
     const jam = mix.filter((w) => w.action.type === 'all-in' || w.action.amount === obs.maxRaiseTo).reduce((sum, w) => sum + w.probability, 0)
     expect(jam).toBeGreaterThan(0.5)
+  })
+
+  it('has an answer to a bet over the pot with deep stacks', () => {
+    const shipped = new TableBlueprint(JSON.parse(readFileSync('src/gto/holdem/table.json', 'utf-8')) as TableFile)
+    let folds = 0
+    for (let seed = 0; seed < 40; seed++) {
+      const engine = new HoldemEngine(Array.from({ length: 6 }, (_, i) => ({ id: `p${i}`, name: `P${i}`, stack: 2000 })), { smallBlind: 10, bigBlind: 20, ante: 0 }, createRng(seed))
+      engine.startHand(new Deck(createRng(seed)))
+      const act = (type: 'fold' | 'call' | 'check' | 'raise' | 'bet', amount?: number) => engine.act({ playerId: engine.state.players[engine.state.currentPlayerIndex].id, type, amount })
+      for (const step of ['fold', 'fold', 'fold'] as const) act(step)
+      act('raise', 50)
+      act('fold')
+      act('call')
+      act('bet', 165) // a pot and a half
+      const mix = shipped.strategyFor(buildObservation(engine, engine.state.players[engine.state.currentPlayerIndex].id))
+      expect(mix).not.toBeNull()
+      folds += mix!.filter((w) => w.action.type === 'fold').reduce((sum, w) => sum + w.probability, 0)
+    }
+    // Neither giving up to every big bet nor paying off most of them.
+    expect(folds / 40).toBeGreaterThan(0.35)
+    expect(folds / 40).toBeLessThan(0.85)
   })
 
   it('leaves two-handed games to the heads-up blueprints', () => {
