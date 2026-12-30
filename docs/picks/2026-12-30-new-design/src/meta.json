@@ -1,0 +1,62 @@
+{
+ "a": {
+  "name": "First Seat",
+  "idea": "You are sitting in the room. Real cards, real chips, real faces, and a brass dial for your bet.",
+  "note": "You are in the room",
+  "fp": "The table, from your seat. Fold and Call are buttons; turn the dial and press it to raise.",
+  "top": "The same moment from above, one tap away.",
+  "end": "Showdown. The five winning cards light up.",
+  "tour": "World Tour. Swipe from room to room; the next one is dark until you earn it.",
+  "ph": "On a phone."
+ },
+ "b": {
+  "name": "Quiet",
+  "idea": "Your cards, the pot, one decision. Everything else waits until you ask for it.",
+  "note": "Your cards and one decision",
+  "fp": "The table, in Hand view. One slider: left to fold, right to raise, press to play.",
+  "top": "Table view shows everyone. Here the slider is on a raise.",
+  "end": "Showdown. The two best hands, one above the other.",
+  "tour": "World Tour. A plain list, with the next city opened up.",
+  "ph": "On a phone."
+ },
+ "c": {
+  "name": "Broadcast",
+  "idea": "Watch your own game like a TV final. Cameras on every player, and the numbers you need beside them.",
+  "note": "Every number, like a TV final",
+  "fp": "The table, in Cameras view. The big feed follows whoever just acted.",
+  "top": "Table view swaps the cameras for the table. The numbers stay put.",
+  "end": "Showdown, with a replay of your chances street by street.",
+  "tour": "World Tour. A route map, with who is playing and what it pays.",
+  "ph": "On a phone."
+ },
+ "d": {
+  "name": "Poster",
+  "idea": "Every screen is a poster. Huge type, flat colour, and buttons too big to miss.",
+  "note": "Huge, loud and flat",
+  "fp": "The table. Drag the orange block up and it grows with your raise.",
+  "top": "See the table: the players spread out like rays around the pot.",
+  "end": "Showdown. One number, and the five cards that won it.",
+  "tour": "World Tour. One poster open at a time. Each city has its own colours.",
+  "ph": "On a phone."
+ },
+ "e": {
+  "name": "Tells",
+  "idea": "Play the person, not the cards. Study a face, guess what it means, then find out.",
+  "note": "Read the face, make your guess",
+  "fp": "The table, in Faces view. Tap a face on the left to study someone else.",
+  "top": "Table view shows who is watching who. Red means they are watching you.",
+  "end": "Showdown. You also learn if your guess was right.",
+  "tour": "World Tour. You pick a city by who is sitting there.",
+  "ph": "On a phone."
+ },
+ "f": {
+  "name": "Ink",
+  "idea": "Every hand is a page of a crime comic. You choose the next panel.",
+  "note": "A hand told as a comic page",
+  "fp": "The table. The last three panels are your choices: tap one to draw what happens next.",
+  "top": "From above: one big panel of the whole table.",
+  "end": "Showdown. The winning hand gets the big panel.",
+  "tour": "World Tour. Each city is an issue. Win one to unseal the next.",
+  "ph": "On a phone."
+ }
+}

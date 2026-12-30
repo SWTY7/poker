@@ -1,0 +1,516 @@
+/* The screens around the table: start, set up, tour, results, your play, home game. */
+
+.loading {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+}
+
+/* Words beside a picture of the city */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 43.5vw;
+}
+.split > .page {
+  max-width: 658px;
+  margin: 0;
+  padding-right: 64px;
+  padding-left: 64px;
+}
+.city {
+  overflow: hidden;
+  background: var(--track);
+}
+.city-tall {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+}
+.city-wide {
+  height: 200px;
+  border-radius: 20px;
+}
+.city-art,
+.city-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Start screen */
+.home {
+  display: grid;
+  min-height: 100dvh;
+  padding: calc(var(--safe-t) + 40px) calc(var(--safe-r) + 64px) calc(var(--safe-b) + 40px) calc(var(--safe-l) + 64px);
+}
+.home-words {
+  display: grid;
+  grid-template-columns: minmax(0, 440px) 1fr;
+  grid-template-rows: auto 1fr auto auto;
+  column-gap: 64px;
+  max-width: 1240px;
+  width: 100%;
+  margin: 0 auto;
+}
+.home .page-top {
+  grid-column: 1 / -1;
+  justify-content: space-between;
+}
+.home-name {
+  font-weight: 650;
+}
+.home-cards {
+  --w: min(23vw, 300px);
+  grid-column: 2;
+  grid-row: 2 / 5;
+  display: flex;
+  align-self: center;
+  justify-content: center;
+}
+.home-cards .card:first-child {
+  transform: rotate(-7deg);
+}
+.home-cards .card:last-child {
+  margin-left: calc(var(--w) * -0.38);
+  transform: translateY(6%) rotate(7deg);
+}
+.home-tour {
+  align-self: center;
+  padding: 40px 0;
+}
+.home-tour h1 {
+  font-size: 60px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+.home-tour p {
+  margin: 12px 0 28px;
+  font-size: 19px;
+}
+.home-tour .btn-go {
+  min-width: 220px;
+}
+.home-stake {
+  display: inline-flex;
+  align-items: center;
+  color: var(--green-text);
+}
+.home-quiet {
+  display: flex;
+  gap: 10px;
+  padding-top: 24px;
+}
+@media (max-width: 820px) {
+  .home {
+    padding: calc(var(--safe-t) + 16px) calc(var(--safe-r) + 20px) calc(var(--safe-b) + 20px) calc(var(--safe-l) + 20px);
+  }
+  .home-words {
+    display: flex;
+    max-width: 480px;
+    flex-direction: column;
+  }
+  .home-cards {
+    --w: 122px;
+    flex: 1;
+    align-items: center;
+    padding-top: 16px;
+  }
+  .home-tour {
+    align-self: auto;
+    padding: 24px 0 20px;
+  }
+  .home-tour h1 {
+    font-size: 46px;
+  }
+  .home-tour p {
+    margin: 8px 0 20px;
+    font-size: 17px;
+  }
+  .home-tour .btn-go {
+    width: 100%;
+  }
+}
+@media (max-width: 820px) and (max-height: 740px) {
+  .home-cards {
+    display: none;
+  }
+  .home-tour {
+    margin-top: auto;
+  }
+}
+@media (min-width: 821px) and (max-height: 560px) {
+  .home {
+    padding-top: calc(var(--safe-t) + 16px);
+    padding-bottom: calc(var(--safe-b) + 16px);
+  }
+  .home-cards {
+    --w: 130px;
+  }
+  .home-tour {
+    padding: 16px 0;
+  }
+  .home-tour h1 {
+    font-size: 42px;
+  }
+}
+
+/* Setting up a game */
+.setup-more .icon {
+  transition: transform 0.2s;
+}
+.setup-more[aria-expanded='true'] .icon {
+  transform: rotate(180deg);
+}
+.wide-choice {
+  display: flex;
+  width: 100%;
+  margin: 8px 0 20px;
+}
+.wide-choice button {
+  flex: 1;
+}
+.page .choice-note {
+  margin-top: 0;
+}
+.labelled {
+  display: grid;
+  gap: 8px;
+  margin: 20px 0;
+}
+.labelled > span {
+  color: var(--muted);
+}
+.labelled .input {
+  width: 100%;
+  text-align: left;
+}
+.input-number {
+  width: 120px;
+  text-align: right;
+}
+.input.input-code {
+  height: 84px;
+  font-size: 48px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+}
+.input.input-long {
+  height: auto;
+  padding: 14px 16px;
+  font-size: 16px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.page .note,
+.page-note {
+  padding-top: 20px;
+}
+.page-second {
+  width: 100%;
+  margin-top: 10px;
+}
+.steps {
+  margin: 0;
+  padding: 0 0 0 1.4em;
+  list-style: decimal;
+}
+.steps li {
+  padding: 8px 0 8px 4px;
+}
+.steps li::marker {
+  color: var(--muted);
+}
+.problem {
+  margin: 16px 0;
+  color: var(--danger);
+}
+
+/* World Tour */
+.tour .page-top {
+  margin-bottom: 0;
+}
+.tour-row {
+  min-height: 60px;
+}
+.tour-locked {
+  color: var(--muted);
+}
+.tour h1 {
+  margin: 14px 0 2px;
+  color: var(--muted);
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.tour-open {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 24px 0 22px;
+  border-bottom: 1px solid var(--line);
+}
+.tour-open .city-wide,
+.tour-open h2 {
+  grid-column: 1 / -1;
+}
+.tour-open .city-wide {
+  margin-bottom: 14px;
+}
+.tour-open h2 {
+  margin: 0;
+  font-size: 60px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+.tour-open p {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.42;
+}
+.tour-play {
+  min-width: 164px;
+}
+.tour-open .tour-reason {
+  max-width: 220px;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: right;
+}
+.tour-note {
+  margin: 18px 0 0;
+}
+@media (max-width: 700px) {
+  .tour-open h2 {
+    font-size: 42px;
+  }
+  .tour-play {
+    min-width: 132px;
+  }
+  .tour-open .tour-reason {
+    grid-column: 1 / -1;
+    max-width: none;
+    text-align: left;
+  }
+}
+
+/* Who is at the table, and how it ended */
+.seating .row,
+.results-list .row,
+.players .row {
+  --face: 48px;
+  gap: 16px;
+}
+.results h1 {
+  font-size: 92px;
+  line-height: 1;
+}
+.results .results-city {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.results-net {
+  margin: 0 0 4px;
+  font-size: 34px;
+  font-weight: 650;
+}
+.results-up,
+.big-number.up {
+  color: var(--green-text);
+}
+.results-note {
+  margin: 20px 0 0;
+}
+.results-list {
+  margin-top: 24px;
+}
+.results-at {
+  width: 1.2em;
+  color: var(--muted);
+}
+@media (max-width: 700px) {
+  .results h1 {
+    font-size: 72px;
+  }
+}
+
+/* Your play */
+.big-number {
+  margin: 16px 0 0;
+  font-size: 60px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+.stats {
+  margin: 20px 0;
+}
+.stats dd {
+  margin: 0;
+  font-weight: 600;
+}
+.prose {
+  line-height: 1.5;
+}
+
+/* Home game: before the first hand */
+.room-wait,
+.gather,
+.award {
+  display: flex;
+  width: 100%;
+  max-width: 640px;
+  margin: auto;
+  padding: 24px 20px;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.room h1 {
+  margin: 0 0 8px;
+  font-size: 42px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.gather-code {
+  margin: 0 0 16px;
+  font-size: clamp(88px, 26vw, 168px);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+}
+.gather-who {
+  --face: 64px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 20px 24px;
+  margin: 40px 0 16px;
+}
+.gather-who li {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  max-width: 96px;
+  overflow-wrap: anywhere;
+}
+.gather-away {
+  opacity: 0.45;
+}
+
+/* Home game: paying out real cards */
+.award section {
+  width: 100%;
+  margin-top: 28px;
+}
+.award h2 {
+  margin: 0 0 12px;
+  font-size: 22px;
+}
+.award-who {
+  --face: 44px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.award-one {
+  display: flex;
+  min-height: 64px;
+  padding: 8px 22px 8px 10px;
+  align-items: center;
+  gap: 12px;
+  border-radius: 999px;
+  background: var(--track);
+  font-weight: 600;
+}
+.award-one[aria-pressed='true'] {
+  background: var(--green);
+  color: #fff;
+}
+
+.room-notes {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 0 20px 8px;
+  color: var(--soft);
+  text-align: center;
+}
+.room-notes p {
+  margin: 0;
+}
+.room-notes .pill {
+  margin-left: 10px;
+}
+.players-edit {
+  display: flex;
+  gap: 6px;
+}
+.players-edit .pill {
+  padding: 0 12px;
+}
+@media (max-width: 460px) {
+  .players .row {
+    flex-wrap: wrap;
+  }
+  .players-edit {
+    width: 100%;
+    padding-left: 64px;
+  }
+}
+
+/* Codes shown and scanned without internet */
+.invite {
+  display: grid;
+  gap: 16px;
+}
+.invite p,
+.invite h3 {
+  margin: 0;
+}
+/* Always dark on white: a camera has to read it, in light and dark mode alike. */
+.qr {
+  background: #fff;
+  color: #000;
+  display: block;
+  width: min(100%, 320px);
+  height: auto;
+  margin: 0 auto;
+  border-radius: 16px;
+}
+.code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.invite-hint {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.scan {
+  display: grid;
+  gap: 12px;
+}
+.scan-video {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 20px;
+  background: #000;
+  object-fit: cover;
+}

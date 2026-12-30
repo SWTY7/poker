@@ -45,8 +45,7 @@ this layer hasn't needed rework since the milestones in the v1 plan.
 - `profile.ts`: a versioned, `localStorage`-backed bankroll with lifetime stats and a daily stake (a
   small top-up once per calendar day if the bankroll runs low).
 - `tournament.ts`: blind structures, geometric blind escalation, payout brackets, standings.
-- `mode.ts`: Quick Play or Career, saved under `poker.mode` (Career by default), and
-  `profileAfterTableExit`, which settles a cash game against its buy-in and leaves the profile untouched
+- `mode.ts`: `profileAfterTableExit`, which settles a cash game against its buy-in and leaves the profile untouched
   for Quick Play.
 - `rivals.ts`: twelve rivals who remember you and whom you remember, across sessions, saved under
   `poker.rivals`. Each rival is a `CAST` character with a fixed seed, so it plays the same every time. A solo
@@ -59,12 +58,14 @@ this layer hasn't needed rework since the milestones in the v1 plan.
   Nine casino cities from Lisbon ($100) to Sydney ($10,000), each a six-handed tournament with its own buy-in,
   rivals and difficulty. The top three are paid 50/30/20 of a purse above the money bought in, so 1st pays at
   least 4x the buy-in (numbers in `docs/decisions/2026-10-21-world-tour.md`). A city opens after a top 3 in the
-  one before it, and needs the bankroll for its buy-in. Screens: `TourHub` (cities, buy-ins, prizes, lock reason,
-  best finish, Play) and `TournamentResults` with a top-3 payout line, reached from the World Tour door in the
-  Career lobby. The buy-in is taken on sitting down and the prize credited on the way out through the profile.
+  one before it, and needs the bankroll for its buy-in. Screens: `TourHub` (the cities, the next one opened up with
+  its picture, buy-in and first prize, or why it is locked), `TableSeating` (all three prizes, who is there) and
+  `TournamentResults`. The buy-in is taken on sitting down and the prize credited on the way out through the profile.
   The standalone Tournament setup is gone; `tournament.ts` stays as the engine.
 - Achievements were built (ten, with toasts and a screen) and removed again on 2026-10-04 at sunwoo’s request; nothing else depended on them.
-- `blinds.ts`: rising blinds for the home game's house rule (about half again a level, on round amounts).
+- `blinds.ts`: rising blinds (about half again a level, on round amounts), for every tour table, quick play
+  (a switch, on by default, every 6 hands) and the home game's house rule. Cash games keep their blinds.
+  Numbers and measured game lengths: `docs/decisions/2026-12-30-blinds.md`.
 
 ## Home game — `src/home/`
 
@@ -86,37 +87,16 @@ claimed with a private per-phone seat key; with
 online cards the server shuffles every deck (crypto-random). `socket.ts` is the phone's WebSocket, with
 reconnection. `npm run server:dev` runs the server locally; `npm run server:deploy` publishes it, and the
 Pages build reads its address from the `ROOM_SERVER` repository variable (`VITE_ROOM_SERVER`). Screens in
-`src/ui/home/`: Home Game is a third lobby mode (Host / Join / Reopen room), a share link `?room=1234` opens
+`src/ui/home/`: Home game on the start screen (Host / Join / Reopen room), a share link `?room=1234` opens
 onto joining, and one table screen serves everyone, with the dealer's controls on the host's phone.
 
 ## Look and settings
 
-`game/settings.ts` holds the device's look, saved as JSON `{theme, mode}` under `poker.look`. Settings has two
-controls: **Theme** (Classic or Realistic) and **Mode** (Light or Dark); the Settings screen also has the default
-table speed. They are `data-theme` and `data-mode` on `<html>`, plus a derived `data-layout` (`standard` for Classic,
-`round` for Realistic). They are set before first paint by an inline script in `index.html` (and by `applyLook` in
-`main.tsx`); `applyLook` also updates the `theme-color` meta. Saved looks from the old five-axis model (colour,
-layout, font, buttons, corners, presets) are migrated: a round layout or the Card room colour becomes Realistic,
-anything else Classic, always Dark. Broadcast, Neon and the font/button/corner choices were removed on 2026-10-19.
-
-- **Classic** (`styles/theme-classic.css`, tokens in `tokens.css`): "slate and paper", cool grey-blue, flat,
-  dashed-outline seats, soft buttons, Bricolage Grotesque and DM Mono; dark and light blocks with identical
-  property sets (a test checks that and the contrast pairs).
-- **Realistic** (`styles/theme-realistic.css`, `layout-round.css`, `room-lobby.css`, `layout-round-screens.css`):
-  a casino table: textured baize, a padded leather rail with a gold inlay line and stitching, red chip seats,
-  chip-stack pot, leather action bar, Fraunces and Barlow Condensed. Every texture is a CSS gradient or an inline SVG
-  data URI of 160px or less (no image files, no large filters); the strong leather grain stays on the dark rail and
-  dock, light mode uses a much softer grain and content panels are flat so text never sits on noise.
-- The round layout: the oval table, seats placed by CSS trig from `--seat`/`--seats` (set on each `.seat-slot` in
-  `Table.tsx`), chip avatars, paper stack tags, your cards at the bottom edge, you as a seat (`HeroZone`), the
-  dealer button as a puck, the pot as chips (`PotChips` in `Board.tsx`), its own lobby `ui/RoomLobby.tsx`
-  (`room-lobby.css`) and its screens in `layout-round-screens.css`. `App` picks the lobby from `getLook()`
-  (`theme === 'realistic'`).
-- **Crowded tables.** With 8 to 10 players on a portrait phone (7+ opponents) the round-layout table scrolls
-  vertically, keeping every seat; the hero panel and the action buttons stay pinned at the bottom
-  (`.table-actions`), and the scroll follows the acting seat only when the acting player changes and the user has
-  not just scrolled (`ui/table-fit.ts` holds the seat-fit maths, tested against the CSS numbers). Landscape phones
-  and short desktop windows with 8-10 players still use the old fixed oval and are unsolved.
+One design, Quiet (`design.md`), in light and dark. `game/settings.ts` saves the choice (System, Light or Dark) as
+`{design: 'quiet', mode}` under `poker.look`; saves from the old themes are ignored (tested). `data-mode` on
+`<html>` is set before first paint by an inline script in `index.html` and follows the system while the choice is
+System. Styles: `quiet.css` (tokens and shared parts), `table.css`, `screens.css`, `fonts.css` (Inter variable, one
+file). The old Classic and Realistic themes were removed on 2026-12-31.
 
 ## Offline play (PWA)
 
@@ -143,26 +123,27 @@ checksummed Crockford base32 code, `P1H...` for the host and `P1G...` for the gu
 alphanumeric), `frame.ts` (chunking), `channel.ts`, `host.ts` (`startNearbyHost`, invites, rejoin by a fresh
 invite), `guest.ts`, `saved.ts` (the host's room in `poker.home.nearby`, so a refresh keeps seats and chips),
 `qr.ts` (`uqr`, MIT; decision in `docs/decisions/2026-10-19-qr-library.md`). UI in `src/ui/home/Nearby*.tsx`,
-`InviteSheet.tsx`, with a "Nearby (no internet)" door in both lobbies. The host's phone holds the deck and every
+`Invites.tsx`, reached from Home game. The host's phone holds the deck and every
 hand (a notice says so) and the room ends when the host leaves the page. Verified in desktop Chrome in one page and
 in two tabs: invite, reply, connected, seated through the UI, host reload + reopen, guest host-lost panel with
 Rejoin; unit tests run the whole protocol over a fake WebRTC pair and play a hand. **Not verified:** two real
 phones, a hotspot, airplane mode, iPhone Safari (no QR scanner in the browser, so typing only), whether the plane's
 Wi-Fi lets phones reach each other (usually not), an iPhone as host (Personal Hotspot needs cellular).
 
-## The table UI — `src/ui/`
+## The interface — `src/ui/`
 
-The lobby opens on a Quick Play / Career / Home Game toggle (`docs/plans/game-modes.md` step 1). Quick Play is a practice
-table: `MenuScreen`'s `variant="quick"` (any stack depth, no bankroll, its own saved setup under
-`poker.quickConfig`), and leaving it records nothing. Career is the Cash game and the World Tour (the rest below). A solo Career game shows
-`TableSeating` (who's at the table, with scouting notes on rivals seen 30+ hands) before the buy-in is taken.
+`Home` leads to World Tour, Quick Play, Cash game and Home game, and quietly to Your play and Settings. Quick Play is a
+practice table (any stack depth, no bankroll, setup under `poker.quickConfig`) and records nothing. A cash game or a
+city shows `TableSeating` before the buy-in is taken.
 
-Lobby → cash-game setup or the World Tour hub → table → results, all built on a shared `menu-*` visual vocabulary. A
-poker chip + spade favicon, chip-denomination-colored bankroll/buy-in displays, a positional seat legend, a
-hand-strength study aid, a tournament HUD with a blind clock. The bet-sizing slider caps its own draggable
-range at `max(5x pot, $2,000)` rather than the full stack, so it stays precise regardless of how deep a
-session's bankroll has grown (a fixed-pixel-width linear slider spanning a huge stack otherwise turns a
-small drag into a four-figure jump).
+- **`Stage.tsx`** draws every table, solo and home: Hand view (your cards, the pot, what others just did) or Table
+  view (all seats: a ring on wide screens, an arch on phones, one row on phones held sideways). Saved under `poker.view`.
+- **`Rail.tsx`** is the slider, its arithmetic in `slider.ts`: fold, check or call, then raise sizes from the minimum
+  to all-in, closer together at the small end. Touch, mouse, keyboard, screen reader and typed amounts.
+- **`HandEnd.tsx`**, `result.ts`: who won what and why, side and split pots, below the board and never over it.
+- **`Sheet.tsx`, `sheets.tsx`**: what is one press away, such as hand history, hand review, the menu and leaving.
+- **`CityArt.tsx`, `city-art.ts`**: the nine city pictures, drawn in code, loaded when needed.
+- `Table.tsx` connects a solo game to these, `home/HomeTable.tsx` a home game.
 
 ## AI opponents — `src/ai/`
 
@@ -261,7 +242,7 @@ on purpose, so it lives outside `src/ai/`, and nothing in `src/ai/` or `src/gto/
   folding against the measured normal, bet sizing, river bets seen at showdown), with what the bots do
   about it. Only reads with 10+ actions behind them are said.
 - UI: the read is on the leave screen ("What the table thinks of you"). A **Your play** screen, from a
-  button in the lobby, shows the style profile (all hands or last session), the leaks, the tilt
+  link on the start screen, shows the style profile (all hands or last session), the leaks, the tilt
   signature, and a download and delete of the history.
 - **`hand-review.ts`** (Phase 2): one hand gone back over, decision by decision: what you did, the solve's
   mix in words ("raise 85%, call 15%"), a verdict (book play / in the mix / off the book / no solve here),
@@ -271,8 +252,8 @@ on purpose, so it lives outside `src/ai/`, and nothing in `src/ai/` or `src/gto/
   stored on the decision (`LoggedDecision.pro`, optional, so no schema bump). Only asked while a study aid is
   on, since it's a whole bot decision.
 - UI (Phase 2): Quick Play setup → Study aids has **Hand review** (on by default) and **Hints** (off),
-  solo only. With review on, the result dock says "N decisions · K off the book" and a **Review** button
-  (or R) opens the sheet (`src/ui/HandReview.tsx`). With hints on, a line above the controls shows the
+  solo only. With review on, the end of a hand says "N decisions · K off the book" and a **Review** button
+  (or R) opens the sheet (in `src/ui/sheets.tsx`). With hints on, a line above the controls shows the
   book's mix and what Iris would do; it is worked out a beat after the turn arrives and again once the solve
   finishes downloading.
 
@@ -390,7 +371,7 @@ the only check that parses the CSS.
 
 ## Verification, as of this writing
 
-988 tests as of the last full run (2026-12-30); `npx vitest run`, `npx tsc -b` and `npx oxlint` are all clean. Re-run
+910 tests as of the last full run (2026-12-30); `npx vitest run`, `npx tsc -b` and `npx oxlint` are all clean. Re-run
 them rather than trust this number — it moves.
 
 **Use `npx tsc -b`, not `npx tsc --noEmit -p .`**: `tsconfig.json` only lists project references, so

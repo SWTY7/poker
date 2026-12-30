@@ -1,8 +1,8 @@
 /**
- * Rising blinds for the home game, when the house plays them: a game played
- * until one player has everything needs the blinds to climb, or a table of
- * careful players never ends. (A cash game keeps its blinds for good, and the
- * tournaments have their own structures in `tournament.ts`.)
+ * Rising blinds for the home game and quick play, when they're switched on,
+ * and for every tournament: a game played until one player has everything
+ * needs the blinds to climb, or a table of careful players never ends. (A cash
+ * game keeps its blinds for good.)
  *
  * Each level is about half again the last, rounded to the chip amounts a real
  * blind clock uses (5/10, 8/16, 15/30, 25/50, 40/80, 60/120, 100/200...), so

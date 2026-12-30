@@ -3,21 +3,18 @@ import { resolve } from 'node:path'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { P2PError, P2P_MESSAGES, type Invite, type P2PErrorCode } from '../../src/home/p2p'
-import { InviteSheet } from '../../src/ui/home/InviteSheet'
+import { Invites } from '../../src/ui/home/Invites'
 import { NearbyIntro } from '../../src/ui/home/NearbyIntro'
 import { ReplyPanel } from '../../src/ui/home/NearbyJoin'
 import { HostEntry } from '../../src/ui/home/HomeEntry'
 import { inviteStatusText, messageForCode, nearbyMessage, TRUST_NOTICE } from '../../src/ui/home/nearby-copy'
-import { Lobby, type LobbyProps } from '../../src/ui/Lobby'
-import { RoomLobby } from '../../src/ui/RoomLobby'
-import { defaultProfile } from '../../src/game/profile'
-import { newTour } from '../../src/game/tour'
+import { HomeGame } from '../../src/ui/HomeGame'
 
 const noop = () => undefined
 const invite: Invite = { id: 'a', code: 'P1H0123456789ABCDEFGHJKMNPQRSTVWXYZ0123456789ABCDEFGHJKMNPQRSTVWXYZ', status: 'waiting', mdnsOnly: false }
 
 function sheet(i: Invite): string {
-  return renderToString(<InviteSheet invite={i} invites={[i]} busy={false} problem={null} onNew={noop} onReply={noop} onAllowCamera={noop} onClose={noop} />)
+  return renderToString(<Invites invite={i} invites={[i]} busy={false} problem={null} onNew={noop} onReply={noop} onAllowCamera={noop} />)
 }
 
 describe('nearby screens', () => {
@@ -34,14 +31,14 @@ describe('nearby screens', () => {
   })
 
   it('host setup shows the trust notice', () => {
-    const html = renderToString(<HostEntry nearby initialName="" onOpen={async () => null} onBack={noop} />)
+    const html = renderToString(<HostEntry nearby initialName="Sam" onOpen={async () => null} onBack={noop} />)
     expect(html).toContain('Play nearby only with people you trust')
     expect(html).toContain('Open the table')
   })
 
   it('invite sheet renders an SVG QR, the grouped code and the typing box', () => {
     const html = sheet(invite)
-    expect(html).toContain('<svg class="nearby-qr"')
+    expect(html).toContain('<svg class="qr"')
     expect(html).toContain('Have them scan this, or type it.')
     expect(html).toContain('P1H0 1234')
     expect(html).toContain('Type their reply')
@@ -57,7 +54,7 @@ describe('nearby screens', () => {
 
   it('the guest reply panel shows a QR and the words for the host', () => {
     const html = renderToString(<ReplyPanel reply="P1G0123456789ABCDEFGH" />)
-    expect(html).toContain('<svg class="nearby-qr"')
+    expect(html).toContain('<svg class="qr"')
     expect(html).toContain('Show this to the host.')
   })
 
@@ -81,50 +78,43 @@ describe('nearby screens', () => {
   })
 })
 
-describe('lobby doors', () => {
+describe('home game screen', () => {
   afterEach(() => vi.unstubAllGlobals())
-  const props: LobbyProps = {
-    profile: defaultProfile(),
-    mode: 'home',
-    onModeChange: noop,
-    onChooseQuick: noop,
-    onClaimDailyStake: noop,
-    onResetProfile: noop,
-    onChooseCash: noop,
-    tour: newTour(),
-    onChooseTour: noop,
-    savedRoom: null,
-    onHostGame: noop,
-    onResumeRoom: noop,
-    onJoinGame: noop,
-    onOpenYourPlay: noop,
-    onOpenSettings: noop,
-    onNearby: noop,
-  }
+  const show = (saved: string | null, exists = true) =>
+    renderToString(
+      <HomeGame
+        savedRoom={saved}
+        savedRoomStatus={saved ? { exists, players: 3 } : null}
+        onHost={noop}
+        onResume={noop}
+        onJoin={noop}
+        onNearby={noop}
+        onResumeNearby={noop}
+        onBack={noop}
+      />,
+    )
 
-  for (const [name, View] of [
-    ['classic', Lobby],
-    ['realistic', RoomLobby],
-  ] as const) {
-    it(`${name} lobby has the Nearby door where WebRTC exists`, () => {
-      vi.stubGlobal('RTCPeerConnection', class {})
-      expect(renderToString(<View {...props} />)).toContain('Nearby (no internet)')
-    })
-    it(`${name} lobby hides it without WebRTC`, () => {
-      expect(renderToString(<View {...props} />)).not.toContain('Nearby (no internet)')
-    })
-  }
+  it('offers play without internet only where WebRTC exists', () => {
+    expect(show(null)).not.toContain('Play without internet')
+    vi.stubGlobal('RTCPeerConnection', class {})
+    expect(show(null)).toContain('Play without internet')
+  })
+
+  it('offers to reopen the room you were hosting, until it is gone', () => {
+    expect(show('4821').replace(/<!-- -->/g, '')).toContain('Reopen room 4821')
+    const gone = show('4821', false).replace(/<!-- -->/g, '')
+    expect(gone).not.toContain('Reopen room')
+    expect(gone).toContain('Room 4821 has closed')
+    expect(gone).toContain('Host a game')
+  })
 })
 
 describe('QR tile colours', () => {
-  const css = readFileSync(resolve(__dirname, '../../src/styles/room-lobby.css'), 'utf8')
-  it('is white with dark modules, and no theme or mode overrides it', () => {
-    const rule = css.match(/\.nearby-qr\s*\{([^}]*)\}/)?.[1] ?? ''
+  it('is black on white, and no mode overrides it', () => {
+    const read = (file: string) => readFileSync(resolve(__dirname, '../../src/styles', file), 'utf8')
+    const rule = read('screens.css').match(/\.qr\s*\{([^}]*)\}/)?.[1] ?? ''
     expect(rule).toMatch(/background:\s*#fff\s*;/)
     expect(rule).toMatch(/color:\s*#000\s*;/)
-    expect(css).not.toMatch(/data-(theme|mode)[^{]*\.nearby-qr/)
-    for (const file of ['theme-classic.css', 'theme-realistic.css']) {
-      expect(readFileSync(resolve(__dirname, '../../src/styles', file), 'utf8')).not.toContain('nearby-qr')
-    }
+    for (const file of ['quiet.css', 'screens.css', 'table.css']) expect(read(file)).not.toMatch(/data-mode[^{]*\.qr\b/)
   })
 })

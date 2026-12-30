@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { allowCamera, CODE_INPUT_MAX, groupCode, P2P_MESSAGES, qrScanSupported, startNearbyGuest, type NearbyGuest } from '../../home/p2p'
+import { allowCamera, groupCode, P2P_MESSAGES, qrScanSupported, startNearbyGuest, type NearbyGuest } from '../../home/p2p'
 import { loadMe, saveMe } from '../../home/saved'
-import { Frame } from './HomeEntry'
+import { Page } from '../parts'
 import { HomeTable } from './HomeTable'
+import { CodeBox } from './Invites'
 import { NearbyScan } from './NearbyScan'
 import { QrCode } from './QrCode'
 import { nearbyMessage, TRUST_NOTICE } from './nearby-copy'
@@ -117,44 +118,47 @@ function JoinForm({
   }
 
   return (
-    <Frame title="Join nearby" subtitle="Join the host’s hotspot first, then get their code." onBack={onBack}>
-      {lost && <p className="nearby-problem">{P2P_MESSAGES.hostLost}</p>}
-      <label className="home-field">
+    <Page
+      title="Join nearby"
+      onBack={onBack}
+      action={
+        <button type="button" className="btn-go" disabled={!ready || text.trim() === ''} onClick={() => void submit(text)}>
+          {busy ? 'Making your reply…' : 'Continue'}
+        </button>
+      }
+    >
+      <p className="lede">Join the host’s hotspot first, then get their code.</p>
+      {lost && (
+        <p className="problem" role="alert">
+          {P2P_MESSAGES.hostLost}
+        </p>
+      )}
+      <label className="labelled">
         <span>Your name</span>
-        <input value={name} maxLength={16} onChange={(e) => onName(e.target.value)} placeholder="Name at the table" />
+        <input className="input" value={name} maxLength={16} autoComplete="given-name" onChange={(e) => onName(e.target.value)} />
       </label>
 
       {scanning ? (
         <NearbyScan onCode={(code) => void submit(code)} onCancel={() => setScanning(false)} />
       ) : (
         canScan && (
-          <button type="button" className="btn nearby-btn" disabled={!ready} onClick={() => setScanning(true)}>
-            Scan host code
+          <button type="button" className="btn" disabled={!ready} onClick={() => setScanning(true)}>
+            Scan the host’s code
           </button>
         )
       )}
 
-      <label className="home-field">
+      <label className="labelled">
         <span>{canScan ? 'Or type the host’s code' : 'The host’s code'}</span>
-        <textarea
-          className="nearby-textarea"
-          value={text}
-          rows={4}
-          maxLength={CODE_INPUT_MAX}
-          autoCapitalize="characters"
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          placeholder="P1H…"
-          onChange={(e) => setText(e.target.value)}
-        />
+        <CodeBox value={text} onChange={setText} label="The host’s code" placeholder="P1H…" />
       </label>
-      <button type="button" className="btn menu-start nearby-btn" disabled={!ready || text.trim() === ''} onClick={() => void submit(text)}>
-        {busy ? 'Making your reply…' : 'Continue'}
-      </button>
-      {problem && <p className="nearby-problem">{problem}</p>}
-      <p className="nearby-trust">{TRUST_NOTICE}</p>
-    </Frame>
+      {problem && (
+        <p className="problem" role="alert">
+          {problem}
+        </p>
+      )}
+      <p className="muted note">{TRUST_NOTICE}</p>
+    </Page>
   )
 }
 
@@ -180,18 +184,23 @@ function GuestSession({
 
   if (room.status === 'closed') {
     return (
-      <Frame title="Join nearby" subtitle="The table went quiet." onBack={onExit}>
-        <p className="nearby-problem">{room.detail ?? P2P_MESSAGES.hostLost}</p>
-        <button type="button" className="btn menu-start nearby-btn" onClick={onRejoin}>
-          Rejoin
-        </button>
-      </Frame>
+      <Page
+        title="The table went quiet"
+        onBack={onExit}
+        action={
+          <button type="button" className="btn-go" onClick={onRejoin}>
+            Rejoin
+          </button>
+        }
+      >
+        <p className="lede">{room.detail ?? P2P_MESSAGES.hostLost}</p>
+      </Page>
     )
   }
 
   if (!room.view) {
     return (
-      <Frame title="Join nearby" subtitle="Connecting…" onBack={onExit}>
+      <Page title="Your reply" onBack={onExit}>
         <ReplyPanel
           reply={reply}
           mdnsOnly={guest.mdnsOnly}
@@ -201,31 +210,29 @@ function GuestSession({
             void onAllowCamera().finally(() => setAsking(false))
           }}
         />
-        {wake.missing && <p className="menu-hint nearby-hint">{WAKE_LOCK_NOTE}</p>}
-      </Frame>
+        {wake.missing && <p className="muted note">{WAKE_LOCK_NOTE}</p>}
+      </Page>
     )
   }
 
   return (
-    <>
-      <HomeTable
-        view={room.view}
-        status={room.status}
-        detail={room.detail}
-        error={room.error}
-        onClearError={room.clearError}
-        myId={room.view.you.playerId}
-        isHost={false}
-        code={null}
-        send={room.send}
-        onLeave={() => {
-          room.close()
-          guest.close()
-          onExit()
-        }}
-      />
-      {wake.missing && <p className="menu-hint nearby-hint nearby-host-bar">{WAKE_LOCK_NOTE}</p>}
-    </>
+    <HomeTable
+      view={room.view}
+      status={room.status}
+      detail={room.detail}
+      error={room.error}
+      onClearError={room.clearError}
+      myId={room.view.you.playerId}
+      isHost={false}
+      code={null}
+      send={room.send}
+      notice={wake.missing ? WAKE_LOCK_NOTE : null}
+      onLeave={() => {
+        room.close()
+        guest.close()
+        onExit()
+      }}
+    />
   )
 }
 
@@ -242,25 +249,20 @@ export function ReplyPanel({
   onAllowCamera?: () => void
 }) {
   return (
-    <>
-      <div className="nearby-invite">
-        <QrCode text={reply} label="Your reply code for the host to scan" />
-        <div className="nearby-invite-side">
-          <p className="nearby-code" aria-label="Reply code to type">
-            {groupCode(reply)}
-          </p>
-          <p className="menu-hint nearby-hint">Show this to the host.</p>
-          <p className="menu-hint nearby-hint">Connecting…</p>
-        </div>
-      </div>
+    <div className="invite">
+      <p className="muted">Show this to the host. The table opens by itself.</p>
+      <QrCode text={reply} label="Your reply code for the host to scan" />
+      <p className="code" aria-label="Reply code to type">
+        {groupCode(reply)}
+      </p>
       {mdnsOnly && onAllowCamera && (
-        <div className="nearby-mdns">
-          <p className="menu-hint nearby-hint">{P2P_MESSAGES.mdnsOnly}</p>
-          <button type="button" className="btn btn-secondary nearby-btn" disabled={busy} onClick={onAllowCamera}>
+        <div className="invite-hint">
+          <p className="muted">{P2P_MESSAGES.mdnsOnly}</p>
+          <button type="button" className="btn" disabled={busy} onClick={onAllowCamera}>
             Allow camera
           </button>
         </div>
       )}
-    </>
+    </div>
   )
 }

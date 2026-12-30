@@ -1,4 +1,5 @@
 import type { GameState } from '../poker/game-state'
+import { risingBlinds } from './blinds'
 
 /**
  * The shape rising blinds and payouts take. Everything here is pure — no
@@ -24,8 +25,6 @@ export interface TournamentStructure {
   startingStack: number
   handsPerLevel: number
   startingSmallBlind: number
-  /** Blinds double after this many levels — the pace of the clock. */
-  doubleEvery: number
   /** Level an ante is added from. Below it, antes are zero. */
   anteFromLevel: number
 }
@@ -35,16 +34,19 @@ export interface TournamentStructure {
  * "how long do I have", and that's better answered by three named, felt
  * differences than by a wall of independent sliders for stack size, level
  * length and blind pace that mostly interact with each other anyway.
+ *
+ * The numbers are set so a table of six ends (docs/decisions/2026-12-30-blinds.md
+ * has how long each one takes with the real bots): the blinds go up at every
+ * level, so within a few levels nobody has a stack to sit on.
  */
 export const STRUCTURES: Record<TournamentStructure['id'], TournamentStructure> = {
   'sit-and-go': {
     id: 'sit-and-go',
     name: 'Sit & Go',
-    description: 'Fast blinds, shallow stacks. Usually over in under an hour.',
-    startingStack: 1_500,
-    handsPerLevel: 10,
+    description: 'Fifty big blinds and fast levels.',
+    startingStack: 1_000,
+    handsPerLevel: 6,
     startingSmallBlind: 10,
-    doubleEvery: 3,
     anteFromLevel: 4,
   },
   standard: {
@@ -52,28 +54,26 @@ export const STRUCTURES: Record<TournamentStructure['id'], TournamentStructure> 
     name: 'Standard',
     description: 'The pace of a real tournament: room to play a stack, not just push it.',
     startingStack: 3_000,
-    handsPerLevel: 18,
-    startingSmallBlind: 15,
-    doubleEvery: 4,
-    anteFromLevel: 5,
+    handsPerLevel: 8,
+    startingSmallBlind: 20,
+    anteFromLevel: 4,
   },
   deep: {
     id: 'deep',
     name: 'Deep Stack',
-    description: 'A hundred big blinds and a slow clock — the longest of the three.',
+    description: 'A hundred big blinds and the longest levels of the three.',
     startingStack: 10_000,
-    handsPerLevel: 25,
-    startingSmallBlind: 25,
-    doubleEvery: 4,
-    anteFromLevel: 5,
+    handsPerLevel: 10,
+    startingSmallBlind: 50,
+    anteFromLevel: 4,
   },
 }
 
 /**
- * The blinds at a given level. Doubling is geometric off the starting small
- * blind — not read from a hand-written table — so there is no level the
- * clock can run off the end of: level 40 is exactly as well defined as level
- * 4, just not a place any of these structures expect to reach.
+ * The blinds at a given level: about half again the last, on round amounts,
+ * the same ladder the home game and quick play climb (`blinds.ts`). It is
+ * worked out, not read from a hand-written table, so there is no level the
+ * clock can run off the end of.
  *
  * The ante, once it starts, tracks the small blind rather than a fraction of
  * the pot: it stays a small, steady tax on staying in the hand rather than a
@@ -81,12 +81,12 @@ export const STRUCTURES: Record<TournamentStructure['id'], TournamentStructure> 
  */
 export function blindLevel(structure: TournamentStructure, level: number): BlindLevel {
   if (level < 1) throw new Error(`Level must be at least 1, got ${level}`)
-  const doublings = Math.floor((level - 1) / structure.doubleEvery)
-  const smallBlind = structure.startingSmallBlind * 2 ** doublings
+  const start = { smallBlind: structure.startingSmallBlind, bigBlind: structure.startingSmallBlind * 2, ante: 0 }
+  const { smallBlind, bigBlind } = risingBlinds(start, level)
   return {
     level,
     smallBlind,
-    bigBlind: smallBlind * 2,
+    bigBlind,
     ante: level >= structure.anteFromLevel ? smallBlind : 0,
   }
 }
@@ -97,12 +97,12 @@ export function blindLevel(structure: TournamentStructure, level: number): Blind
  * about to be dealt is the first of a new level exactly when this crosses a
  * `handsPerLevel` boundary.
  */
-export function levelForHandsCompleted(structure: TournamentStructure, handsCompleted: number): number {
+export function levelForHandsCompleted(structure: Pick<TournamentStructure, 'handsPerLevel'>, handsCompleted: number): number {
   return Math.floor(Math.max(handsCompleted, 0) / structure.handsPerLevel) + 1
 }
 
 /** How many hands remain before the level increases, for a "next level in N hands" readout. */
-export function handsUntilNextLevel(structure: TournamentStructure, handsCompleted: number): number {
+export function handsUntilNextLevel(structure: Pick<TournamentStructure, 'handsPerLevel'>, handsCompleted: number): number {
   const intoLevel = Math.max(handsCompleted, 0) % structure.handsPerLevel
   return structure.handsPerLevel - intoLevel
 }

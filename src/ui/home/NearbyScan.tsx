@@ -32,10 +32,10 @@ export function NearbyScan({ onCode, onCancel }: { onCode: (text: string) => voi
   }, [])
 
   return (
-    <div className="nearby-scan">
-      {problem && <p className="nearby-problem">{problem}</p>}
-      <video ref={video} className="nearby-video" hidden={!!problem} playsInline muted />
-      <button type="button" className="btn btn-secondary nearby-btn" onClick={onCancel}>
+    <div className="scan">
+      {problem && <p className="problem" role="alert">{problem}</p>}
+      <video ref={video} className="scan-video" hidden={!!problem} playsInline muted />
+      <button type="button" className="btn" onClick={onCancel}>
         Cancel
       </button>
     </div>
