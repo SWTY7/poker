@@ -1,6 +1,8 @@
 import { CHANCE, type Game, type Player, type Strategy } from './game'
 import { regretMatch } from './cfr'
 import { createRng, type Rng } from '../utils/random'
+import type { MccfrNode, UpdateRule } from './variants/types'
+import { createDefaultRule } from './variants/default'
 
 /**
  * Monte Carlo CFR, external sampling.
@@ -36,16 +38,14 @@ import { createRng, type Rng } from '../utils/random'
  * measure it.
  */
 
-interface Node {
-  actions: string[]
-  regretSum: number[]
-  strategySum: number[]
-}
+type Node = MccfrNode
 
 export interface MccfrOptions {
   rng?: Rng
-  /** Floor regrets at zero, as in CFR+. */
+  /** Floor regrets at zero, as in CFR+. Only used by the default update rule. */
   plus?: boolean
+  /** Swap the regret / average-strategy update rule. Defaults to the original. */
+  variant?: UpdateRule
 }
 
 export interface MccfrResult {
@@ -70,14 +70,16 @@ export function trainMccfr<State>(
 ): MccfrResult {
   const nodes = new Map<string, Node>()
   const rng = options.rng ?? createRng(1)
-  const plus = options.plus ?? false
+  const rule = options.variant ?? createDefaultRule(options.plus ?? false)
 
   for (let t = 1; t <= iterations; t++) {
     // One pass per seat: a player's regrets are only measured on the passes
     // where they are the one being updated.
-    walk(game, game.root(), 0, nodes, rng, plus)
-    walk(game, game.root(), 1, nodes, rng, plus)
+    walk(game, game.root(), 0, nodes, rng, rule, t)
+    walk(game, game.root(), 1, nodes, rng, rule, t)
+    rule.afterIteration?.(nodes, t)
   }
+  rule.finish?.(nodes, iterations)
 
   const strategy: Strategy = new Map()
   const weight = new Map<string, number>()
@@ -95,7 +97,8 @@ function walk<State>(
   player: Player,
   nodes: Map<string, Node>,
   rng: Rng,
-  plus: boolean,
+  rule: UpdateRule,
+  t: number,
 ): number {
   if (game.isTerminal(state)) {
     const utility = game.utility(state)
@@ -107,7 +110,7 @@ function walk<State>(
     const outcome = game.sampleChance
       ? game.sampleChance(state, rng)
       : sample(game.chanceOutcomes(state), rng)
-    return walk(game, game.apply(state, outcome), player, nodes, rng, plus)
+    return walk(game, game.apply(state, outcome), player, nodes, rng, rule, t)
   }
 
   const key = game.infoSet(state)
@@ -132,25 +135,22 @@ function walk<State>(
     // This is where the average strategy is accumulated, because this pass is
     // the one that visits this information set in proportion to how often it
     // is actually reached.
-    for (let i = 0; i < actions.length; i++) node.strategySum[i] += strategy[i]
+    rule.accumulateAverage(node, strategy.slice(), t)
     const index = sampleIndex(strategy, rng)
-    return walk(game, game.apply(state, actions[index]), player, nodes, rng, plus)
+    return walk(game, game.apply(state, actions[index]), player, nodes, rng, rule, t)
   }
 
   const actionValues = new Array<number>(actions.length)
   let value = 0
   for (let i = 0; i < actions.length; i++) {
-    actionValues[i] = walk(game, game.apply(state, actions[i]), player, nodes, rng, plus)
+    actionValues[i] = walk(game, game.apply(state, actions[i]), player, nodes, rng, rule, t)
     value += strategy[i] * actionValues[i]
   }
 
   // No reach weighting: the sampling already visited this information set in
   // proportion to the opponent and chance reach that vanilla CFR has to
   // multiply in by hand. Putting it in as well would count it twice.
-  for (let i = 0; i < actions.length; i++) {
-    node.regretSum[i] += actionValues[i] - value
-    if (plus && node.regretSum[i] < 0) node.regretSum[i] = 0
-  }
+  rule.applyRegret(node, actionValues, value, t, strategy.slice())
 
   return value
 }

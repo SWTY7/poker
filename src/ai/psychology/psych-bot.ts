@@ -4,6 +4,7 @@ import type { CardInt } from '../../poker/fast/cards'
 import { multiwayShowdown, type ShowdownOdds } from '../../math/equity'
 import { emptyRange, type Range } from '../../math/range'
 import { topPercentRange, OPEN_PERCENT } from '../../math/realization'
+import { habitBonus } from './habits'
 import { COMBO_A, COMBO_B, COMBO_COUNT } from '../../math/combos'
 import { bucketOf, DEFAULT_BUCKETS } from '../../gto/holdem/buckets'
 import type { Rng } from '../../utils/random'
@@ -150,8 +151,8 @@ const TILT_EROSION = 0.8
 
 /**
  * Where the solved strategy comes from: the whole mixed strategy at a spot,
- * as real table actions, or null where no solve applies (more than two
- * players in, a stack depth nothing was trained at). BlueprintSetBot is the
+ * as real table actions, or null where no solve applies (a spot or a stack
+ * depth nothing was trained at). BlueprintSetBot is the
  * real one; tests can stand in anything with the same shape.
  */
 export interface Fundamentals {
@@ -160,9 +161,9 @@ export interface Fundamentals {
 
 /**
  * Several solves as one: each spot is answered by the first that has
- * something to say about it — the multiway preflop book before the flop
- * with three or more dealt in, the heads-up blueprints once it is down to
- * two, and nothing (the player's own judgement) anywhere else.
+ * something to say about it — the table blueprint and the preflop trees
+ * with three or more dealt in, the heads-up blueprints with two, and nothing
+ * (the player's own judgement) anywhere else.
  */
 export function firstAnswer(...sources: Fundamentals[]): Fundamentals {
   return {
@@ -500,6 +501,20 @@ export class PsychBot implements Agent {
 
     const candidates: Candidate[] = []
     const relative = (finalStack: number) => finalStack - reference
+    const habitSpot = {
+      preflop: obs.street === 'preflop',
+      toCall: Math.min(toCall, stack),
+      pot,
+      bigBlind,
+      lossAversion: this.profile.prospect.lambda,
+    }
+    /** The same gamble, as a player with casual habits feels it (habits.ts). */
+    const felt = (candidate: Candidate, added: number): Candidate => {
+      const bonus = habitBonus(this.profile.habits ?? 0, candidate.action.type, added, habitSpot)
+      return bonus === 0
+        ? candidate
+        : { ...candidate, outcomes: candidate.outcomes.map((o) => ({ ...o, payoff: o.payoff + bonus })) }
+    }
 
     if (obs.legalActions.includes('fold')) {
       candidates.push({
@@ -519,16 +534,22 @@ export class PsychBot implements Agent {
     }
 
     if (obs.legalActions.includes('call')) {
-      candidates.push({
+      // A short stack calls for what it has, and what a bettor put in beyond
+      // that comes back to the bettor: neither can be lost nor won here.
+      const pay = Math.min(toCall, stack)
+      const matched = (me?.betThisStreet ?? 0) + pay
+      const contested = pot - obs.players.reduce((sum, p) => sum + Math.max(p.betThisStreet - matched, 0), 0)
+      const call: Candidate = {
         action: { playerId: obs.playerId, type: 'call' },
         outcomes: showdownOutcomes(
           now,
-          stack + pot,
-          stack - toCall,
-          future(pot + toCall, stack - toCall, deepestOpponent),
+          stack + contested,
+          stack - pay,
+          future(contested + pay, stack - pay, deepestOpponent),
           relative,
         ),
-      })
+      }
+      candidates.push(felt(call, pay))
     }
 
     const aggressive = obs.legalActions.includes('bet')
@@ -551,13 +572,14 @@ export class PsychBot implements Agent {
         future(pot + added + extraCalled, stack - added, deepestOpponent - extraCalled),
         relative,
       )
-      return {
+      const raise: Candidate = {
         action: type === 'all-in' ? { playerId: obs.playerId, type } : { playerId: obs.playerId, type, amount: target },
         outcomes: [
           { payoff: relative(stack + pot), probability: foldEquity },
           ...called.map((o) => ({ payoff: o.payoff, probability: (1 - foldEquity) * o.probability })),
         ],
       }
+      return felt(raise, added)
     }
 
     if (aggressive) {

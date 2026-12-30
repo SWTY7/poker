@@ -32,3 +32,6 @@ poker-ui-directions.html
 .dev.vars
 lab-data/
 lab-gen-*.log
+
+# Table benchmark: one file per match, resumable
+bench-results/

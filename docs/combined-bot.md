@@ -33,7 +33,8 @@ model players who are strong *and* recognisably human:
   bias test still compares against the unmodified model.
 - Discipline 1 is exactly the solve.
 - Tilt wears discipline down. The studied default is the first thing that goes when a player steams.
-- Where the solve has no answer (multiway, untrained depth), nothing changes: pure instinct.
+- Where the solve has no answer, nothing changes: pure instinct. Since 2026-12-30 that is rare: the table
+  blueprint (last section) answers every spot with three or more dealt in.
 
 `BlueprintBot.strategyFor` / `BlueprintSetBot.strategyFor` expose the solve's whole mixed strategy as legal
 table actions, instead of one sampled action, which is what the blend needs.
@@ -279,3 +280,104 @@ against the previous, more exploitable bots.
 The first heads-up run of this round, *with* the trust switch and the old baselines, measured −4.0 ± 9.3
 (recreational, 20bb). The final version measured +34.0 ± 8.9 on the same deals. Most of that difference
 is the two changes above. Some of it is run-to-run chaos, and it shouldn't all be credited to them.
+
+## A full table (2026-12-30)
+
+`npm run benchmark:table` plays six-handed with 100 big blinds, seats rotated so that every player holds every
+seat's cards, and reports bb/100 with one standard error over whole sessions. The scripted opponents are in
+`scripts/table-bots.ts`: *ABC* plays only good starting hands, bets good made hands and folds the rest; *TAG* is
+tighter by position and more aggressive. `scripts/baseline-bot/` is a frozen copy of the bots as they were
+before this section. Tuning and final deals never overlap, and nothing was tuned on the final ones.
+
+### Why the bots played badly there
+
+- **After the flop nothing was solved.** In any hand that began with three or more players the heads-up
+  blueprints answered 0 of 2,120 two-player decisions after the flop: they only recognise hands that began
+  heads-up. So every flop, turn and river at a full table was instinct, not only the crowded ones.
+- **Before the flop the book ran out.** It had no answer for 322 of 1,056 decisions (a limp, or a raise it did
+  not list). On those, instinct played 60-68% of hands for the PRO character and 55-59% for the cast.
+
+### What was tried
+
+- **The table blueprint** (`src/gto/holdem/table-*.ts`): the whole hand for three to six players, solved
+  offline by external-sampling MCCFR, the method behind Pluribus, over a coarse summary of the situation:
+  hand strength and draw on this board, price, pot, depth, position, how many opponents are left and who has
+  been betting. Kept.
+- **Which solve goes first.** The older preflop trees estimate what a called pot is worth; the table solves the
+  play after the flop too. Three seats each, tuning deals, table first against trees first: +2.0 ± 1.4 at
+  100bb, +1.6 ± 1.3 at 40bb, −0.4 ± 0.8 at 15bb. Table first plays 23% of hands and trees first 29%. Kept: table first.
+- **Habits** (`psychology/habits.ts`). The first version paid only calls a bonus and dreaded raising so much
+  that Lisbon hardly ever raised (2% of hands). Curiosity now covers every way of staying in, and the dread is
+  scaled by the character's loss aversion.
+- **The climb.** With habits fading as fast as discipline grew, *ABC* already lost in Macau and lost most in
+  Monte Carlo (−19 ± 6 on tuning deals). Habits now fade later, and the extra level of reasoning starts in
+  Singapore, not Macau: tuning gave +17 ± 9 in Macau and −4 ± 7 in Monte Carlo.
+
+### First final measurement, and what it led to
+
+Planned beforehand on the final deals and stopped part way, because it showed a miss. Kept here because it
+counts: *ABC* against the new bots made −4.1 ± 2.7 in Sydney, −8.2 ± 3.4 in Las Vegas and −5.7 ± 3.3 in
+Singapore (400 sessions each), and three new Sydney bots beat three old ones by only +7.1 ± 4.8 (300 sessions).
+
+Looking for the reason on tuning deals: the solved table played on its own beat the old Sydney bots by
++31.1 ± 4.8, but the characters following it to the letter made −3.4 ± 5.7. The table had **no answer to a bet
+over the pot after the flop** with deep stacks, because training never made one. There the characters fell back
+on instinct, which called 54% and raised 12% of the time. The old bots bet one and a half pots often, and a
+person can too. Training now allows such a bet in 30% of hands (77M hands, same file size), and a huge raise it
+never saw is read as the same raise with less behind. In ordinary play the new table is level with the previous
+one (+0.0 ± 1.7). New Sydney against old Sydney went from −3 to +23.4 ± 6.5, still on tuning deals.
+
+### Second final measurement, fixed before it was run
+
+A third set of deals (`--deals=final2`), never used before, bots frozen. One session is 72 hands.
+
+- *ABC* against the new bots: 600 sessions in Sydney and in Las Vegas, 300 in Singapore, 150 in each other city.
+  "Late cities" means these last three; the target is judged on all of their sessions together, and each city
+  is reported too. 100 sessions against the plain cast and 100 against PRO.
+- Three new against three old bots, duplicate: Sydney 300 sessions, cast 100, PRO 100.
+- The tight-aggressive, always-call and always-raise scripts against new and old cast, PRO and Sydney: 40 each.
+- *ABC* against the old bots in every city, cast and PRO: 100 each.
+
+### Second final measurement: results
+
+Everything planned was run and nothing was retuned afterwards. bb/100, ± one standard error.
+
+| *ABC* script in | against the old bots | against the new bots | new bots play (VPIP / PFR) |
+|---|---|---|---|
+| Lisbon | +10.8 ± 6.2 | +19.4 ± 7.7 | 41% / 7% |
+| Prague | +32.8 ± 7.0 | +57.0 ± 9.1 | 40% / 6% |
+| Cape Town | +20.1 ± 8.8 | +39.5 ± 11.4 | 45% / 9% |
+| Buenos Aires | +27.8 ± 9.2 | +38.8 ± 8.5 | 40% / 10% |
+| Macau | +31.9 ± 11.3 | +8.3 ± 6.4 | 33% / 11% |
+| Monte Carlo | +36.5 ± 9.9 | +0.4 ± 4.9 | 29% / 13% |
+| Singapore | +36.7 ± 10.1 | −13.5 ± 3.6 | 28% / 15% |
+| Las Vegas | +23.3 ± 9.3 | −4.3 ± 2.7 | 26% / 16% |
+| Sydney | +40.7 ± 9.6 | −6.0 ± 2.4 | 25% / 16% |
+| **the last three together** | **+33.6 ± 5.6** | **−6.8 ± 1.6** | |
+| plain cast | +37.7 ± 9.6 | +9.3 ± 8.1 | 30% / 13% |
+| PRO | +32.1 ± 10.0 | −15.5 ± 5.7 | 28% / 15% |
+
+| new against old, three seats each | bb/100 |
+|---|---|
+| Sydney | +24.1 ± 3.6 |
+| PRO | +17.9 ± 7.5 |
+| cast | +12.1 ± 5.5 |
+
+| script | old cast | new cast | old PRO | new PRO | old Sydney | new Sydney |
+|---|---|---|---|---|---|---|
+| tight-aggressive | +29 ± 19 | +18 ± 16 | +61 ± 23 | −2 ± 10 | +86 ± 19 | −6 ± 12 |
+| always call | −890 ± 82 | −641 ± 71 | −1826 ± 114 | −835 ± 82 | −1845 ± 106 | −579 ± 64 |
+| always raise | −1257 ± 119 | −998 ± 142 | −2032 ± 130 | −629 ± 120 | −1737 ± 127 | −337 ± 106 |
+
+What it says, and what it doesn't:
+
+- The late cities beat a careful player, and the new bots beat the old ones clearly.
+- **The climb is not strictly steady.** *ABC* wins less in Lisbon than in Prague (on tuning deals the two were
+  close: +68 ± 12 and +78 ± 13), and the last three cities can't be told apart. Las Vegas alone is 1.6 standard
+  errors below zero, not two.
+- **The new bots punish wild play less.** Someone who calls or raises every hand still loses very fast, but the
+  old PRO and Sydney bots took two to five times as much. The solve doesn't chase such players, and reads of an
+  opponent adjust it only heads-up.
+- A decision took 9 ms on average with the benchmark running on every core. 79 of 1.7 million were over
+  150 ms, the slowest 0.49 s; the old bots did the same (slowest 0.53 s).
+- *ABC* is a script. How hard the cities feel to a person is not measured.
