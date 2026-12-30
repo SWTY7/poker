@@ -880,8 +880,9 @@
   .foot-end p {
     flex: 1 1 100%;
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
-    gap: 10px;
+    gap: 0 10px;
     font-size: 18px;
   }
   .foot-end .btn-big {
@@ -957,9 +958,28 @@
     color: var(--text);
     font-weight: 600;
   }
-  .seat-cards {
-    --w: 32px;
-    --card-gap: 2px;
+  /* Shown cards take the face's place, so neither covers the other. */
+  .seat .seat-cards {
+    --w: 34px;
+    --card-gap: 3px;
+    top: 50%;
+    bottom: auto;
+    transform: translate(-50%, -50%);
+  }
+  .seat:has(.seat-cards) .seat-face {
+    box-shadow: none;
+    background: none;
+  }
+  .seat:has(.seat-cards) .face {
+    visibility: hidden;
+  }
+  .seat:has(.seat-cards) .dealer {
+    top: -8px;
+    right: -18px;
+    z-index: 1;
+  }
+  .seat-winner .seat-name {
+    color: var(--green-text);
   }
   .seat-face .dealer {
     top: -4px;
@@ -1274,8 +1294,15 @@
     --card-gap: 2px;
     left: 50%;
     right: auto;
-    top: 8px;
-    transform: translateX(-50%);
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .seat:has(.seat-cards) .seat-face {
+    box-shadow: none;
+    background: none;
+  }
+  .seat:has(.seat-cards) .face {
+    visibility: hidden;
   }
   .ring-middle {
     position: static;

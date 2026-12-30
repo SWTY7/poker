@@ -59,7 +59,7 @@ const ART:Record<string,(p:Palette)=>string>={
   o+=`<g stroke="${p.acc}" fill="none" stroke-width="5"><path d="M560 470H1000"/><path d="M660 520V300M680 520V300M660 330H680M660 370H680M660 420H680M880 520V300M900 520V300M880 330H900M880 370H900M880 420H900"/><path d="M560 460Q620 440 670 302Q780 560 890 302Q950 430 1000 455" stroke-width="3.500"/>${Array.from({length:19},(_,i)=>{const t=i/18,x=690+t*180,u=(x-670)/220,y=302*(1-u)*(1-u)+2*560*u*(1-u)+302*u*u;return`<path d="M${x} ${y}V470" stroke-width="1.500"/>`}).join('')}</g>`;
   for(const[x,b,w,h]of[[20,470,54,60],[80,455,46,70],[132,470,60,58],[200,450,50,66],[256,465,58,80],[320,455,48,60],[374,470,60,74],[440,470,50,54]])o+=gable(x,b+40,w,h+30,20,p.mid,p.roof,p);
   // tram
-  o+=poly('M0 520H1000V640H0Z',p.near);o+=`<g transform="translate(150 470)"><rect x="0" y="8" width="150" height="56" rx="8" fill="${p.acc2}"/><rect x="6" y="0" width="138" height="12" rx="6" fill="${p.hi}"/>${[14,44,74,104].map(x=>`<rect x="${x}" y="18" width="24" height="20" rx="3" fill="${p.light}"/>`).join('')}<rect x="0" y="44" width="150" height="5" fill="${p.hi}"/><circle cx="36" cy="66" r="8" fill="${p.near}"/><circle cx="114" cy="66" r="8" fill="${p.near}"/><path d="M75 0L96-26" stroke="${p.hi}" stroke-width="3"/></g><path d="M0 443H480" stroke="${p.hi}" stroke-width="1" opacity=".4"/>`;return o},
+  o+=poly('M0 520H1000V640H0Z',p.near);o+=`<g transform="translate(400 470)"><rect x="0" y="8" width="150" height="56" rx="8" fill="${p.acc2}"/><rect x="6" y="0" width="138" height="12" rx="6" fill="${p.hi}"/>${[14,44,74,104].map(x=>`<rect x="${x}" y="18" width="24" height="20" rx="3" fill="${p.light}"/>`).join('')}<rect x="0" y="44" width="150" height="5" fill="${p.hi}"/><circle cx="36" cy="66" r="8" fill="${p.near}"/><circle cx="114" cy="66" r="8" fill="${p.near}"/><path d="M75 0L96-26" stroke="${p.hi}" stroke-width="3"/></g><path d="M0 443H480" stroke="${p.hi}" stroke-width="1" opacity=".4"/>`;return o},
  prague:p=>{const spire=(x:number,b:number,w:number,h:number,s:number,f:string)=>poly(`M${x} ${b}V${b-h}H${x+w}V${b}Z`,f)+poly(`M${x-3} ${b-h}L${x+w/2} ${b-h-s}L${x+w+3} ${b-h}Z`,f)+`<circle cx="${x+w/2}" cy="${b-h-s}" r="3.500" fill="${p.acc}"/>`+[-.5,w-.5].map(k=>poly(`M${x+k-4} ${b-h}l4-${s*.35} 4 ${s*.35}Z`,f)).join('');
   let o=poly('M0 520V430Q200 330 420 360T800 400L1000 420V520Z',p.far);
   o+=poly('M210 372V322H560V372Z',p.far)+spire(330,330,30,60,110,p.far)+spire(372,330,30,60,110,p.far)+spire(436,330,26,80,90,p.far)+win(215,322,330,46,p,16,20,.6,[6,9]);
@@ -118,7 +118,7 @@ interface Crop {
   sun: readonly [number, number, number]
 }
 const CROPS: Record<string, Crop> = {
-  lisbon: { tall: '560 0 400 640', wide: '100 200 800 400', sun: [760, 170, 50] },
+  lisbon: { tall: '330 0 400 640', wide: '100 200 800 400', sun: [560, 160, 50] },
   prague: { tall: '230 0 400 640', wide: '100 180 800 400', sun: [540, 130, 50] },
   'cape-town': { tall: '300 0 400 640', wide: '100 170 800 400', sun: [560, 90, 46] },
   'buenos-aires': { tall: '262 0 400 640', wide: '100 150 800 400', sun: [590, 170, 50] },

@@ -143,3 +143,18 @@ function fromDealer(state: EndState, ids: string[]): string[] {
   const seat = (id: string) => (state.players.findIndex((p) => p.id === id) - state.dealerIndex - 1 + n * 2) % n
   return [...ids].sort((a, b) => seat(a) - seat(b))
 }
+
+/**
+ * The place of someone who leaves a tournament before it is over. Whoever has
+ * busted keeps the place they went out in, however long they watched the others
+ * play on; anyone else is last of those still in.
+ */
+export function placeOnLeaving(
+  state: Pick<GameState, 'players' | 'eliminationOrder'> | null,
+  id: string,
+  fieldSize: number,
+): { position: number; busted: boolean } {
+  const out = state?.eliminationOrder.indexOf(id) ?? -1
+  if (out >= 0) return { position: fieldSize - out, busted: true }
+  return { position: state?.players.filter((p) => !p.isEliminated).length ?? fieldSize, busted: false }
+}

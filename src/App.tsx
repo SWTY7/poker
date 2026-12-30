@@ -20,6 +20,7 @@ import { createRoom, roomStatus, type RoomInfo } from './home/socket'
 import type { TournamentOutcome } from './ui/TournamentResults'
 import { Table } from './ui/Table'
 import { money } from './ui/parts'
+import { placeOnLeaving } from './ui/result'
 import { useHoldemGame } from './ui/useHoldemGame'
 import type { GameConfigOptions } from './ui/useHoldemGame'
 import {
@@ -174,18 +175,14 @@ function GameScreen({ config, entry, onTableExit, onTournamentExit }: GameScreen
     // That's the human's finish; the rest of the field's eventual order was
     // never played out, so this reports just the one row rather than
     // guessing at standings nobody simulated.
-    // Someone who busted first keeps the place they went out in, however long
-    // they watched the others play on.
-    const playersRemaining = game.state?.players.filter((p) => !p.isEliminated).length ?? entry.fieldSize
-    const wentOut = game.state?.eliminationOrder.indexOf(humanId) ?? -1
-    const position = wentOut >= 0 ? entry.fieldSize - wentOut : playersRemaining
+    const { position, busted } = placeOnLeaving(game.state, humanId, entry.fieldSize)
     const names = Object.fromEntries((game.state?.players ?? []).map((p) => [p.id, p.name]))
     onTournamentExit({
       standings: [{ playerId: humanId, position }],
       names,
       humanId,
       forfeited: true,
-      busted: wentOut >= 0,
+      busted,
       handsPlayed: game.session.handsPlayed,
       biggestPot: game.session.biggestPot,
     })

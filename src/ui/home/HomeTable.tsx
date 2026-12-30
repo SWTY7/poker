@@ -268,7 +268,7 @@ export function HomeTable(props: HomeTableProps) {
               ? {
                   name: 'You',
                   cards: online ? (me.holeCards.length === 2 ? me.holeCards : null) : null,
-                  label: me.isEliminated ? 'You’re out' : me.isAllIn && !over ? 'All in' : `${look === 'hand' ? 'You have ' : ''}${chips(me.stack)}`,
+                  label: me.isEliminated ? (look === 'hand' ? 'You’re out' : 'Out') : me.isAllIn && !over ? 'All in' : `${look === 'hand' ? 'You have ' : ''}${chips(me.stack)}`,
                   bet: over ? 0 : me.betThisStreet,
                   dim: me.folded && !over,
                   dealer: view.players[view.dealerIndex]?.id === me.id,
@@ -304,7 +304,7 @@ export function HomeTable(props: HomeTableProps) {
             : null
       const undo = view.canUndo && (
         <button type="button" className="btn" onClick={() => send({ type: 'undo' })}>
-          {view.canUndo === 'dealer' ? 'Undo' : 'Take it back'}
+          {view.canUndo === 'dealer' || (isHost && view.phase === 'street-done') ? 'Undo' : 'Take it back'}
         </button>
       )
       foot = (

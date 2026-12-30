@@ -291,7 +291,9 @@ export function Table(props: TableProps) {
                     name: isSolo ? 'You' : heroPlayer.name,
                     cards: me ? (me.isEliminated && me.holeCards.length === 0 ? null : me.holeCards) : 'back',
                     label: heroPlayer.isEliminated
-                      ? 'You’re out'
+                      ? view === 'table'
+                        ? 'Out'
+                        : 'You’re out'
                       : heroPlayer.isAllIn && !over
                         ? 'All in'
                         : view === 'table'

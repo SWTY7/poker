@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Card } from '../../src/poker/card'
 import type { PlayerState } from '../../src/poker/player'
-import { bestFive, handOutcome, splitHandName, type EndState } from '../../src/ui/result'
+import { bestFive, handOutcome, placeOnLeaving, splitHandName, type EndState } from '../../src/ui/result'
 
 const card = (s: string): Card => ({ rank: s[0], suit: { s: 'spades', h: 'hearts', d: 'diamonds', c: 'clubs' }[s[1]] }) as Card
 const cards = (s: string) => s.split(' ').map(card)
@@ -77,5 +77,22 @@ describe('the end of a hand', () => {
   it('puts a wheel in order with the ace last', () => {
     expect(bestFive(cards('As 2d 3c 4h 5s Kd Kc'))!.cards.map((c) => c.rank).join('')).toBe('5432A')
     expect(splitHandName('King-high flush')).toEqual({ title: 'Flush', detail: 'king high' })
+  })
+})
+
+describe('leaving a tournament early', () => {
+  const state = (out: string[]) => ({
+    eliminationOrder: out,
+    players: ['me', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, isEliminated: out.includes(id) }) as PlayerState),
+  })
+
+  it('keeps the place you went out in while you watch the others', () => {
+    expect(placeOnLeaving(state(['me']), 'me', 6)).toEqual({ position: 6, busted: true })
+    expect(placeOnLeaving(state(['b', 'me', 'c', 'd']), 'me', 6)).toEqual({ position: 5, busted: true })
+  })
+
+  it('puts you last of those still in when you quit', () => {
+    expect(placeOnLeaving(state([]), 'me', 6)).toEqual({ position: 6, busted: false })
+    expect(placeOnLeaving(state(['b', 'c']), 'me', 6)).toEqual({ position: 4, busted: false })
   })
 })
