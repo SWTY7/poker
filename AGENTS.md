@@ -15,6 +15,9 @@ Client-side No-Limit Texas Hold'em web app (React, TypeScript, Vite). The point 
 - Keep PLAN.md updated; update `docs/PROGRESS.md` when a meaningful piece lands.
 - Follow design.md for UI work.
 
+## Branches and pull requests
+- This repo is public. The project lead may still push its own branches here and open PRs, never push to main. (2026-12-30)
+
 ## Failure recovery
 - Same check fails twice on the same cause: stop, print the exact error, restate the plan and ask.
 - Max 3 attempts per unit. Retry only with the failure reason in hand.
