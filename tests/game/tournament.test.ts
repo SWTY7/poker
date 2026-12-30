@@ -25,12 +25,20 @@ describe('the blind clock', () => {
     expect(level1).toEqual({ level: 1, smallBlind: structure.startingSmallBlind, bigBlind: structure.startingSmallBlind * 2, ante: 0 })
   })
 
-  it('doubles the small blind every doubleEvery levels, never in between', () => {
-    for (let level = 1; level <= structure.doubleEvery; level++) {
-      expect(blindLevel(structure, level).smallBlind).toBe(structure.startingSmallBlind)
+  it('goes up at every level, by about half, on round amounts', () => {
+    const ladder = (s: typeof structure) => Array.from({ length: 6 }, (_, i) => blindLevel(s, i + 1).smallBlind)
+    expect(ladder(STRUCTURES['sit-and-go'])).toEqual([10, 15, 25, 40, 60, 100])
+    expect(ladder(STRUCTURES.standard)).toEqual([20, 30, 50, 75, 150, 250])
+    expect(ladder(STRUCTURES.deep)).toEqual([50, 75, 150, 250, 400, 600])
+  })
+
+  it('starts nobody deeper than 100 big blinds, and has the whole table short within 60 hands', () => {
+    for (const s of Object.values(STRUCTURES)) {
+      expect(s.startingStack / blindLevel(s, 1).bigBlind).toBeLessThanOrEqual(100)
+      // All six stacks together are under 60 big blinds: 10 each.
+      const late = blindLevel(s, levelForHandsCompleted(s, 60))
+      expect((s.startingStack * 6) / late.bigBlind).toBeLessThan(60)
     }
-    expect(blindLevel(structure, structure.doubleEvery + 1).smallBlind).toBe(structure.startingSmallBlind * 2)
-    expect(blindLevel(structure, 2 * structure.doubleEvery + 1).smallBlind).toBe(structure.startingSmallBlind * 4)
   })
 
   it('keeps the big blind at exactly double the small blind, at every level', () => {
@@ -59,7 +67,7 @@ describe('the blind clock', () => {
     let previous = blindLevel(structure, 1).bigBlind
     for (let level = 2; level <= 15; level++) {
       const current = blindLevel(structure, level).bigBlind
-      expect(current).toBeGreaterThanOrEqual(previous)
+      expect(current).toBeGreaterThan(previous)
       previous = current
     }
   })

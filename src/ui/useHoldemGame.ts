@@ -7,6 +7,7 @@ import type { Agent, WeightedAction } from '../ai/agent'
 import { PsychBot, firstAnswer, type Fundamentals } from '../ai/psychology/psych-bot'
 import { OpponentModel, actionContext, showdownOf } from '../ai/psychology/opponent-model'
 import { CAST, PRO, randomizeProfile } from '../ai/psychology/profile'
+import { risingBlinds } from '../game/blinds'
 import { blindLevel, levelForHandsCompleted, type TournamentStructure } from '../game/tournament'
 import type { RivalSession } from '../game/rivals'
 import { createRng, shuffle } from '../utils/random'
@@ -51,6 +52,8 @@ export interface GameConfigOptions {
    * above, which still supply the opening level.
    */
   tournament?: { structure: TournamentStructure }
+  /** Quick play: the blinds go up after this many hands (game/blinds.ts). 0 or absent, they stay as they are. */
+  handsPerLevel?: number
   /**
    * Career: who sits in the bot seats and what they remember of you
    * (game/rivals.ts). Absent, every bot seat is a fresh random character.
@@ -369,12 +372,16 @@ export function useHoldemGame(options: GameConfigOptions) {
       const level = levelForHandsCompleted(options.tournament.structure, engine.state.handNumber)
       const { smallBlind, bigBlind, ante } = blindLevel(options.tournament.structure, level)
       engine.setBlinds({ smallBlind, bigBlind, ante })
+    } else if (options.handsPerLevel) {
+      const level = levelForHandsCompleted({ handsPerLevel: options.handsPerLevel }, engine.state.handNumber)
+      const { smallBlind, bigBlind, ante } = options
+      engine.setBlinds(risingBlinds({ smallBlind, bigBlind, ante }, level))
     }
     setLastHand(null)
     engine.startHand()
     logger?.startHand(engine.state)
     commit()
-  }, [engine, clearTimer, commit, options.tournament, logger])
+  }, [engine, clearTimer, commit, options, logger])
 
   /** The human whose action controls are currently live: revealed, and it's their turn. */
   const activeHumanId = soloHumanId ?? revealedFor

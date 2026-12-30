@@ -1,234 +1,17 @@
 import { useMemo, useState } from 'react'
+import type { Profile } from '../game/profile'
 import { clearReview, exportReview, loadReview, type ActionKind, type HandRecord } from '../review/log'
 import { styleProfile, BIG_LOSS_BB, TILT_WINDOW, type Stat } from '../review/style'
 import { findLeaks } from '../review/leaks'
-import { SUIT_PATH } from './suit-icons'
-
-interface YourPlayProps {
-  onBack: () => void
-}
+import { ordinal } from '../utils/format'
+import { Choice, LinkRow, money, Page, signed } from './parts'
+import { Sheet } from './Sheet'
 
 const KIND_WORDS: Record<ActionKind, string> = { fold: 'fold', passive: 'check or call', aggressive: 'bet or raise' }
 
 /** A stat as a percentage, or a dash with nothing to measure it over. */
 function percent(stat: Stat): string {
-  return stat.rate === null ? '—' : `${Math.round(stat.rate * 100)}%`
-}
-
-/**
- * The player's own style, from their hand history (review/): the numbers
- * players describe each other with, where the play departs from the solve,
- * and whether it changes after a big loss. Every number shows what it was
- * measured over; one from a dozen chances is a rumour, not a style.
- */
-export function YourPlay({ onBack }: YourPlayProps) {
-  const [hands, setHands] = useState<HandRecord[]>(() => loadReview().hands)
-  const [scope, setScope] = useState<'all' | 'last'>('all')
-  const [confirmingClear, setConfirmingClear] = useState(false)
-
-  const lastSession = hands.length > 0 ? hands[hands.length - 1].session : null
-  const shown = useMemo(
-    () => (scope === 'last' && lastSession ? hands.filter((h) => h.session === lastSession) : hands),
-    [hands, scope, lastSession],
-  )
-  const profile = useMemo(() => styleProfile(shown), [shown])
-  const leaks = useMemo(() => findLeaks(shown), [shown])
-
-  const download = () => {
-    const blob = new Blob([exportReview()], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `poker-hands-${new Date().toISOString().slice(0, 10)}.json`
-    link.click()
-    URL.revokeObjectURL(url)
-  }
-
-  const stats: { label: string; value: string; detail: string }[] = [
-    { label: 'VPIP', value: percent(profile.vpip), detail: `${profile.vpip.count}/${profile.vpip.of} hands` },
-    { label: 'PFR', value: percent(profile.pfr), detail: `${profile.pfr.count}/${profile.pfr.of} hands` },
-    { label: '3-bet', value: percent(profile.threeBet), detail: `${profile.threeBet.count}/${profile.threeBet.of} chances` },
-    {
-      label: 'Aggression',
-      value: profile.aggressionFactor.value === null ? '—' : profile.aggressionFactor.value.toFixed(1),
-      detail: `${profile.aggressionFactor.aggressive} bets / ${profile.aggressionFactor.calls} calls`,
-    },
-    { label: 'C-bet', value: percent(profile.cbet), detail: `${profile.cbet.count}/${profile.cbet.of} chances` },
-    { label: 'Fold to c-bet', value: percent(profile.foldToCbet), detail: `${profile.foldToCbet.count}/${profile.foldToCbet.of} faced` },
-    { label: 'Showdown', value: percent(profile.wtsd), detail: `${profile.wtsd.count}/${profile.wtsd.of} flops seen` },
-    { label: 'Won at showdown', value: percent(profile.wsd), detail: `${profile.wsd.count}/${profile.wsd.of} showdowns` },
-  ]
-
-  const { tilt } = profile
-
-  return (
-    <div className="menu-scene">
-      <svg className="menu-watermark menu-watermark-a" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d={SUIT_PATH.hearts} />
-      </svg>
-      <svg className="menu-watermark menu-watermark-b" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d={SUIT_PATH.spades} />
-      </svg>
-
-      <div className="menu-content">
-        <div className="menu-wordmark-row">
-          <div className="menu-wordmark">
-            <span className="menu-wordmark-text">Your play</span>
-          </div>
-          <div className="menu-subtitle">From your own hand history. Every number shows what it was measured over.</div>
-          <div className="menu-bankroll-row">
-            <button type="button" className="menu-back-link" onClick={onBack}>
-              ← Back to the lobby
-            </button>
-          </div>
-        </div>
-
-        <div className="menu-card lobby-card your-play-card">
-          {hands.length === 0 ? (
-            <p className="your-play-empty">
-              No hands yet. Play a solo cash game or tournament and every hand you're dealt is kept here, on this
-              device only.
-            </p>
-          ) : (
-            <>
-              <div className="menu-options your-play-scope" role="group" aria-label="Which hands">
-                <button
-                  type="button"
-                  className={`menu-option ${scope === 'all' ? 'menu-option-on' : ''}`}
-                  onClick={() => setScope('all')}
-                >
-                  All hands ({hands.length})
-                </button>
-                <button
-                  type="button"
-                  className={`menu-option ${scope === 'last' ? 'menu-option-on' : ''}`}
-                  onClick={() => setScope('last')}
-                >
-                  Last session
-                </button>
-              </div>
-
-              <section className="your-play-headline">
-                <span className="lobby-stat-value">{profile.hands.toLocaleString()} hands</span>
-                {profile.bbPer100 !== null && (
-                  <span className={profile.bbPer100 >= 0 ? 'cashout-up' : 'cashout-down'}>
-                    {profile.bbPer100 >= 0 ? '+' : '−'}
-                    {Math.abs(profile.bbPer100).toFixed(1)} big blinds per 100 hands
-                  </span>
-                )}
-                {profile.hands < 100 && (
-                  <span className="your-play-note">Under 100 hands: even VPIP and PFR are still settling.</span>
-                )}
-              </section>
-
-              <div className="menu-divider" />
-
-              <section>
-                <h2 className="menu-section">Style</h2>
-                <div className="your-play-stats">
-                  {stats.map((s) => (
-                    <div key={s.label} className="lobby-stat">
-                      <span className="lobby-stat-value">{s.value}</span>
-                      <span className="lobby-stat-label">{s.label}</span>
-                      <span className="your-play-detail">{s.detail}</span>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              <div className="menu-divider" />
-
-              <section className="your-play-section">
-                <h2 className="menu-section">Against the solved strategy</h2>
-                {leaks.covered === 0 ? (
-                  <p className="your-play-note">
-                    None of these decisions had a solve to compare with. The solve covers heads-up pots at the trained
-                    depths and preflop with three or more players.
-                  </p>
-                ) : (
-                  <>
-                    <p className="your-play-note">
-                      {leaks.onBook} of {leaks.covered} decisions ({Math.round((leaks.onBook / leaks.covered) * 100)}%)
-                      were something the solve does at least 10% of the time in that spot. A rare play once isn't a
-                      mistake; a habit is.
-                    </p>
-                    {leaks.leaks.length > 0 && (
-                      <ul className="your-play-leaks">
-                        {leaks.leaks.map((leak) => (
-                          <li key={`${leak.spot}-${leak.did}`}>
-                            <strong>{leak.spot}:</strong> you {KIND_WORDS[leak.did]} where the solve mostly{' '}
-                            {pluralVerb(KIND_WORDS[leak.bookPrefers])} — {leak.count} of {leak.of} times.
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    {leaks.oneOffs > 0 && (
-                      <p className="your-play-note">
-                        {leaks.oneOffs} other off-book {leaks.oneOffs === 1 ? 'play hasn’t' : 'plays haven’t'} repeated
-                        in the same spot yet, so {leaks.oneOffs === 1 ? 'it isn’t' : 'they aren’t'} listed.
-                      </p>
-                    )}
-                  </>
-                )}
-              </section>
-
-              <div className="menu-divider" />
-
-              <section className="your-play-section">
-                <h2 className="menu-section">After a big loss</h2>
-                {tilt.bigLosses === 0 ? (
-                  <p className="your-play-note">No pot of {BIG_LOSS_BB} big blinds or more lost yet.</p>
-                ) : tilt.after.vpip.of === 0 ? (
-                  <p className="your-play-note">
-                    {tilt.bigLosses === 1 ? 'One pot' : `${tilt.bigLosses} pots`} of {BIG_LOSS_BB}+ big blinds lost, but no
-                    hands played straight after one in the same sitting yet.
-                  </p>
-                ) : (
-                  <p className="your-play-note">
-                    In the {TILT_WINDOW} hands after losing {BIG_LOSS_BB}+ big blinds ({tilt.bigLosses}{' '}
-                    {tilt.bigLosses === 1 ? 'time' : 'times'}, {tilt.after.vpip.of} hands), you played{' '}
-                    <strong>{percent(tilt.after.vpip)}</strong> of hands and raised <strong>{percent(tilt.after.pfr)}</strong>.
-                    Otherwise: {percent(tilt.otherwise.vpip)} and {percent(tilt.otherwise.pfr)}.
-                  </p>
-                )}
-              </section>
-
-              <div className="menu-divider" />
-
-              <div className="your-play-actions">
-                <button type="button" className="btn btn-secondary" onClick={download}>
-                  Download hand history (JSON)
-                </button>
-                {confirmingClear ? (
-                  <span className="lobby-reset-confirm">
-                    Delete every logged hand?
-                    <button
-                      type="button"
-                      className="lobby-reset-link"
-                      onClick={() => {
-                        clearReview()
-                        setHands([])
-                        setConfirmingClear(false)
-                      }}
-                    >
-                      Yes, delete
-                    </button>
-                    <button type="button" className="lobby-reset-link" onClick={() => setConfirmingClear(false)}>
-                      Cancel
-                    </button>
-                  </span>
-                ) : (
-                  <button type="button" className="lobby-reset-link" onClick={() => setConfirmingClear(true)}>
-                    Delete hand history
-                  </button>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-    </div>
-  )
+  return stat.rate === null ? '–' : `${Math.round(stat.rate * 100)}%`
 }
 
 /** "check or call" → "checks or calls". */
@@ -237,4 +20,246 @@ function pluralVerb(words: string): string {
     .split(' ')
     .map((w) => (w === 'or' ? w : `${w}s`))
     .join(' ')
+}
+
+/** Your results, and your style from your own hands. Every number shows what it was measured over. */
+export function YourPlay({ profile, onBack }: { profile: Profile; onBack: () => void }) {
+  const [hands, setHands] = useState<HandRecord[]>(() => loadReview().hands)
+  const [tab, setTab] = useState<'results' | 'style'>('results')
+  const [scope, setScope] = useState<'all' | 'last'>('all')
+  const [clearing, setClearing] = useState(false)
+
+  return (
+    <Page title="Your play" onBack={onBack}>
+      <Choice
+        label="What to show"
+        className="wide-choice"
+        value={tab}
+        options={[
+          { id: 'results', name: 'Results' },
+          { id: 'style', name: 'Style' },
+        ]}
+        onChange={setTab}
+      />
+      {tab === 'results' ? (
+        <Results profile={profile} />
+      ) : hands.length === 0 ? (
+        <p className="lede page-note">
+          No hands yet. Every hand you play alone against the bots is kept here, on this device only.
+        </p>
+      ) : (
+        <>
+          <Style hands={hands} scope={scope} onScope={setScope} />
+          <h2>Your hands</h2>
+          <LinkRow label="Download" note="Every hand, as a JSON file" onClick={download} />
+          <LinkRow label="Delete" note="Remove every hand from this device" onClick={() => setClearing(true)} />
+        </>
+      )}
+      {clearing && (
+        <Sheet
+          title="Delete every hand?"
+          onClose={() => setClearing(false)}
+          closeLabel="Cancel"
+          actions={
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={() => {
+                clearReview()
+                setHands([])
+                setClearing(false)
+              }}
+            >
+              Delete
+            </button>
+          }
+        >
+          <p>Your style is worked out from these hands, so it starts again too. Your money and results stay.</p>
+        </Sheet>
+      )}
+    </Page>
+  )
+}
+
+function download() {
+  const blob = new Blob([exportReview()], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `poker-hands-${new Date().toISOString().slice(0, 10)}.json`
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+function Results({ profile }: { profile: Profile }) {
+  const { lifetime, history } = profile
+  const recent = history.slice(-5).reverse()
+  const facts: [string, string][] = [
+    ['Hands', lifetime.handsPlayed.toLocaleString('en-US')],
+    ['Games', lifetime.gamesPlayed.toLocaleString('en-US')],
+    ['Biggest pot', money(lifetime.biggestPot)],
+    ['Best finish', lifetime.bestFinish === null ? '–' : ordinal(lifetime.bestFinish)],
+  ]
+  return (
+    <>
+      <p className="big-number num">{money(profile.bankroll)}</p>
+      <p className="muted">Your bankroll</p>
+      <dl className="stats num">
+        {facts.map(([name, value]) => (
+          <div key={name} className="row">
+            <dt className="row-main">{name}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {recent.length > 0 && (
+        <>
+          <h2>Last games</h2>
+          <ul className="num">
+            {recent.map((entry) => (
+              <li key={entry.at} className="row">
+                <span className="row-main">
+                  {entry.mode === 'tournament' ? 'World Tour' : 'Cash game'}
+                  {entry.mode === 'tournament' && (
+                    <small>
+                      {ordinal(entry.finish ?? 0)} of {entry.field}
+                    </small>
+                  )}
+                </span>
+                <span className={entry.result > 0 ? 'up' : ''}>{signed(entry.result)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
+  )
+}
+
+function Style({ hands, scope, onScope }: { hands: HandRecord[]; scope: 'all' | 'last'; onScope: (scope: 'all' | 'last') => void }) {
+  const last = hands[hands.length - 1].session
+  const shown = useMemo(() => (scope === 'last' && last ? hands.filter((h) => h.session === last) : hands), [hands, scope, last])
+  const style = useMemo(() => styleProfile(shown), [shown])
+  const leaks = useMemo(() => findLeaks(shown), [shown])
+  const { tilt } = style
+
+  const stats: { name: string; note: string; value: string }[] = [
+    { name: 'Hands you play', value: percent(style.vpip), note: `VPIP, ${style.vpip.count} of ${style.vpip.of} hands` },
+    { name: 'Hands you raise first', value: percent(style.pfr), note: `PFR, ${style.pfr.count} of ${style.pfr.of} hands` },
+    { name: 'Raising a raise', value: percent(style.threeBet), note: `3-bet, ${style.threeBet.count} of ${style.threeBet.of} chances` },
+    {
+      name: 'Bets for each call',
+      value: style.aggressionFactor.value === null ? '–' : style.aggressionFactor.value.toFixed(1),
+      note: `Aggression, ${style.aggressionFactor.aggressive} bets, ${style.aggressionFactor.calls} calls`,
+    },
+    { name: 'Betting the flop after raising', value: percent(style.cbet), note: `C-bet, ${style.cbet.count} of ${style.cbet.of} chances` },
+    { name: 'Folding to that bet', value: percent(style.foldToCbet), note: `Fold to c-bet, ${style.foldToCbet.count} of ${style.foldToCbet.of} faced` },
+    { name: 'Staying to the showdown', value: percent(style.wtsd), note: `WTSD, ${style.wtsd.count} of ${style.wtsd.of} flops` },
+    { name: 'Winning at the showdown', value: percent(style.wsd), note: `W$SD, ${style.wsd.count} of ${style.wsd.of} showdowns` },
+  ]
+
+  return (
+    <>
+      {style.bbPer100 !== null && (
+        <>
+          <p className="big-number num">
+            {style.bbPer100 >= 0 ? '+' : '−'}
+            {Math.abs(style.bbPer100).toFixed(1)}
+          </p>
+          <p className="muted num">
+            Big blinds won per 100 hands, over {style.hands.toLocaleString('en-US')} {style.hands === 1 ? 'hand' : 'hands'}.
+            {style.hands < 100 && ' Under 100 hands, these numbers still move a lot.'}
+          </p>
+        </>
+      )}
+      <Choice
+        label="Which hands"
+        className="wide-choice"
+        value={scope}
+        options={[
+          { id: 'all', name: 'All hands' },
+          { id: 'last', name: 'Last session' },
+        ]}
+        onChange={onScope}
+      />
+      <dl className="stats num">
+        {stats.map((s) => (
+          <div key={s.name} className="row">
+            <dt className="row-main">
+              {s.name}
+              <small>{s.note}</small>
+            </dt>
+            <dd>{s.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <h2>Leaks</h2>
+      {leaks.covered === 0 ? (
+        <p className="muted prose">
+          None of these decisions could be compared with the solved strategy yet. It covers two-player pots, and the first round
+          with more.
+        </p>
+      ) : (
+        <>
+          {leaks.leaks.length > 0 && (
+            <ul>
+              {leaks.leaks.map((leak) => (
+                <li key={`${leak.spot}-${leak.did}`} className="row">
+                  <span className="row-main">
+                    {leak.spot}
+                    <small>
+                      You {KIND_WORDS[leak.did]}. The solved strategy mostly {pluralVerb(KIND_WORDS[leak.bookPrefers])}.
+                    </small>
+                  </span>
+                  <span className="row-end num">
+                    {leak.count} of {leak.of}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="muted prose num">
+            {leaks.onBook} of {leaks.covered} decisions ({Math.round((leaks.onBook / leaks.covered) * 100)}%) were plays the solved
+            strategy makes at least 10% of the time in that spot. A rare play once isn’t a mistake; a habit is.
+            {leaks.oneOffs > 0 &&
+              ` ${leaks.oneOffs} other unusual ${leaks.oneOffs === 1 ? 'play hasn’t' : 'plays haven’t'} been repeated in the same spot, so ${leaks.oneOffs === 1 ? 'it isn’t' : 'they aren’t'} listed.`}
+          </p>
+        </>
+      )}
+
+      <h2>After a big loss</h2>
+      {tilt.bigLosses === 0 ? (
+        <p className="muted prose">You haven’t lost a pot of {BIG_LOSS_BB} big blinds or more yet.</p>
+      ) : tilt.after.vpip.of === 0 ? (
+        <p className="muted prose">
+          You have lost {tilt.bigLosses === 1 ? 'one pot' : `${tilt.bigLosses} pots`} of {BIG_LOSS_BB} big blinds or more, but haven’t
+          played on straight after one yet.
+        </p>
+      ) : (
+        <>
+          <dl className="stats num">
+            <div className="row">
+              <dt className="row-main">
+                Hands you play
+                <small>Otherwise {percent(tilt.otherwise.vpip)}</small>
+              </dt>
+              <dd>{percent(tilt.after.vpip)}</dd>
+            </div>
+            <div className="row">
+              <dt className="row-main">
+                Hands you raise first
+                <small>Otherwise {percent(tilt.otherwise.pfr)}</small>
+              </dt>
+              <dd>{percent(tilt.after.pfr)}</dd>
+            </div>
+          </dl>
+          <p className="muted prose num">
+            In the {TILT_WINDOW} hands after losing {BIG_LOSS_BB} big blinds or more: {tilt.bigLosses}{' '}
+            {tilt.bigLosses === 1 ? 'time' : 'times'}, {tilt.after.vpip.of} hands.
+          </p>
+        </>
+      )}
+    </>
+  )
 }

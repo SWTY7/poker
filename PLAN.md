@@ -1,5 +1,18 @@
 # Plan
 
+## Quiet: a new design for the whole app (2026-12-31, branch `claude/quiet-design-ewc33d`)
+sunwoo picked B "Quiet" of six directions: one design, light and dark, old themes removed. One session, no fan-out. Rules in `design.md`.
+It replaces the older look work below: the "UI redesign" list, "Realistic table" Lane A and the table UI fixes are closed.
+- [x] Tokens, font, cards, portraits, slider with tests
+- [x] Table (Hand and Table view, 2 to 10 players), end of a hand, sheets
+- [x] Home, World Tour with nine city pictures, setup, seating, results, your play, settings
+- [x] Home game and nearby play
+- [x] Update banner, icons, install colours
+- [x] Old themes, styles, fonts and their tests removed
+- [x] Blinds that rise at every level on the tour and in quick play, shallower stacks
+- [ ] sunwoo reviews the PR and the choices marked PROPOSED in DECISIONS.md
+- [ ] Try it on real phones: iPhone Safari, install, nearby play
+
 ## Autopilot run (2026-10-19, branch `claude/offline-themes-p2p`, charter in RUN.md)
 Order set by sunwoo: (1) PWA, (2) UI: Settings reduced to Theme + Light/Dark, Classic = C-C, Realistic = R-B with textures, (3) WebRTC host-phone rooms, (4) final gate. Make-private and publish-new-public-repo are queued in NEXT.md, last.
 Every node: model Sonnet unless stated; edit nodes run in a worktree; plan tier `light` unless stated. Check = the node's command plus `bash scripts/check.sh --fast`.
@@ -54,7 +67,7 @@ Gate: `bash scripts/check.sh`; codec round trip and loopback game tests green; t
 ## Realistic table + World Tour (2026-10-21, sunwoo: avatar B character bust; career like Apple's Texas Hold'em)
 Two features, two branches, disjoint files, so the two lanes run in parallel. Each node: model Sonnet, worktree, starts by merging its lane branch; check = node command plus `bash scripts/check.sh --fast`. Mockup: `design/realistic-table.html` (layout/texture only, not colours). Attempts cap 3.
 
-### Lane A, branch `claude/realistic-table` (Realistic theme only; Classic unchanged)
+### Lane A, branch `claude/realistic-table` (closed 2026-12-31, replaced by Quiet)
 - t1 (sonnet): job: avatar B. `src/ui/avatar.ts` gains a deterministic bust spec from the name (skin, hair/hat style, eyewear, backdrop colour) and a new `src/ui/Avatar.tsx` renders it as inline SVG (port the `B()` function in the mockup); used by `Seat.tsx`, `HeroZone.tsx`, `src/ui/home/HomeTable.tsx`. Classic keeps the initial disc: both are in the DOM and CSS under `data-theme` shows one. Existing contrast test of AVATAR_PALETTES stays. Tests: same name gives same bust, every style/eyewear reachable, SVG has no external refs. scope: src/ui/avatar.ts, src/ui/Avatar.tsx, Seat.tsx, HeroZone.tsx, home/HomeTable.tsx, tests/ui/avatar*.test.*, a small `src/styles/avatar.css` imported where the other styles are. attempts: 0
 - t2 (sonnet, edge t1 -> t2: Seat markup): job: table skin from the mockup, Realistic only (round layout), light and dark: wooden floor behind the table, padded rail with brass dashed inlay, textured felt, seat as a plate with portrait left and name/stack/last action on the right (landscape and desktop), round portraits with brass ring over a small plate on phones, chip piles on the felt in front of each seat sized by bet, bigger dock for you with fanned hole cards and chip piles on phones, soft perspective tilt on portrait phones if it keeps 8-10 players scrollable and does not break `ui/table-fit.ts`. CSS gradients and inline SVG only; no images. check: browser at 375x667, 390x844, 844x390 and desktop, both modes, 2/6/10 players; `bash scripts/check.sh --fast`; theme-realistic tests updated. scope: src/styles/theme-realistic.css, layout-round.css, layout-round-screens.css, src/ui/Seat.tsx, TableSeating.tsx, HeroZone.tsx (markup only if needed), tests/ui/theme-realistic.test.ts. attempts: 0
 - t3 (sonnet, reviewer, edge t2 -> t3): fresh review of the lane diff plus screenshots as above. read-only.
@@ -94,13 +107,13 @@ Numbers and method: `docs/combined-bot.md`, "A full table". Choices waiting for 
 - [x] Second final measurement on fresh deals: *ABC* −6.8 ± 1.6 bb/100 in the last three cities (old bots +33.6 ± 5.6); new against old Sydney +24.1 ± 3.6
 - [x] Lisbon softened: *ABC* +114.6 ± 7.5 there, +53.8 ± 5.6 in Prague (2026-12-31, new deals)
 - [x] Easy or hard for Quick Play and cash tables, without the screen (`src/game/table-strength.ts`)
-- [ ] Screen for the easy or hard choice (after the design run)
+- [ ] Screen for the easy or hard choice (the new interface is in; no button yet)
 - [ ] Open: reads of an opponent only adjust the solve heads-up
 - [ ] sunwoo reviews the PR and the proposed decisions
 - [ ] Not started: a better heads-up blueprint (the vector CFR+ result in the RSI section), which needs its own PR
 
 ## To do
-- [ ] Table UI fixes from sunwoo's phone screenshots (2026-10-05, uncommitted on `claude/remove-timing`). Files: `src/ui/HeroZone.tsx`, `Table.tsx`, `TableHud.tsx`, `street-action.ts`, `src/styles/layout-round.css`, `table.css`, `themes.css`, `tokens.css`. Checked at 375x667, 390x844 and 430x932.
+- Closed 2026-12-31, replaced by Quiet: Table UI fixes from sunwoo's phone screenshots (2026-10-05, uncommitted on `claude/remove-timing`). Files: `src/ui/HeroZone.tsx`, `Table.tsx`, `TableHud.tsx`, `street-action.ts`, `src/styles/layout-round.css`, `table.css`, `themes.css`, `tokens.css`. Checked at 375x667, 390x844 and 430x932.
   - [x] 1. Hero panel: 2-row grid, bigger stack pill, hand chip, reserved To-call, padding above divider
   - [x] 2. Stale "Check" label (hero checked, then faced a bet, label stayed); `tests/ui/street-action.test.ts`
   - [x] 3. Bet pills and dealer puck off the board (placed from the seat, not the table centre)
@@ -119,7 +132,7 @@ Numbers and method: `docs/combined-bot.md`, "A full table". Choices waiting for 
   - [x] Report per parameter: correlation and error at 50/100/200/500 hands; say which parameters are not identifiable
   - [x] `docs/PROGRESS.md` line, tests, `npx tsc -b`, `npm run lint`, `npm test`; one PR
 - [ ] Future, after 3a (not started, needs sunwoo's go): offline RL adaptive exploiter, trained against 3a's opponent population, as a measuring stick (script, not a shipped bot). Shipping it would re-open the 2026-09-25 one-bot-kind decision; sunwoo decides after seeing how far it beats PsychBot. Options: Deep CFR / NFSP for scale (overlaps `docs/cfr-distillation-plan.md`), opponent-stats-conditioned policy for adapting.
-- [ ] UI redesign (branch `claude/ui-redesign`, PR #33 has the theme switch). Card room first, as a real redesign, not a recolour. Design rules in `design.md`.
+- Closed 2026-12-31, replaced by Quiet: UI redesign (branch `claude/ui-redesign`, PR #33 has the theme switch). Card room first, as a real redesign, not a recolour. Design rules in `design.md`.
   - [x] Settings screen with separate choices (colours, layout, fonts, buttons, corners) and presets; Classic kept as the default (PR #33)
   - [x] Card room, table screen: oval table, seats on the rail, chip-disc avatars, paper stack tags, chip pile for the pot, hero cards straddling the rail, wood dock with brass buttons; phone and desktop
   - [x] Card room: you as a seat (no panel), seats lean and sit off the line, dealer puck (2026-10-03, per sunwoo's direction in design.md)

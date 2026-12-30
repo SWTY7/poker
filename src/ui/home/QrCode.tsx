@@ -5,9 +5,9 @@ import { qrMatrix } from '../../home/p2p'
 const QUIET = 4
 
 /**
- * A QR code as SVG: dark modules on a white tile, in every theme (a dark
+ * A QR code as SVG: dark modules on a white tile, in light and dark mode alike (a dark
  * background would invert the code and most scanners would refuse it).
- * The colours live on `.nearby-qr`, which is fixed white and black on purpose.
+ * The colours live on `.qr`, which is fixed white and black on purpose.
  */
 export function QrCode({ text, label }: { text: string; label: string }) {
   const matrix = useMemo(() => {
@@ -26,7 +26,7 @@ export function QrCode({ text, label }: { text: string; label: string }) {
     }),
   )
   return (
-    <svg className="nearby-qr" viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} shapeRendering="crispEdges">
+    <svg className="qr" viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} shapeRendering="crispEdges">
       <path d={path} fill="currentColor" />
     </svg>
   )

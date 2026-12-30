@@ -1,12 +1,29 @@
-import { useEffect, useState } from 'react'
-import type { ActionType } from '../../poker/game-state'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { TableView } from '../../home/room'
-import { betweenHands, canStartHand, currentBlinds, DEFAULT_LEVEL_MINUTES, levelEndsAt, LEVEL_MINUTE_OPTIONS, options, potTotal, type Command } from '../../home/table'
-import { risingBlinds } from '../../game/blinds'
 import type { RoomStatus } from '../../home/socket'
-import { AvatarBust } from '../AvatarBust'
-import { avatarInitial, avatarStyle } from '../avatar'
-import { CardView } from '../CardView'
+import {
+  betweenHands,
+  canStartHand,
+  currentBlinds,
+  levelEndsAt,
+  options,
+  potTotal,
+  type Command,
+  type HomeConfig,
+} from '../../home/table'
+import { risingBlinds } from '../../game/blinds'
+import { readEnum, writeString } from '../../utils/storage'
+import { Face } from '../Face'
+import { HandEnd } from '../HandEnd'
+import { ChevronDown, Choice, LinkRow } from '../parts'
+import { chips } from '../slider'
+import { Rail } from '../Rail'
+import { handOutcome } from '../result'
+import { announce, sayLine } from '../say'
+import { Sheet } from '../Sheet'
+import { Stage, type StageSeat, type View } from '../Stage'
+import { lastActionThisStreet } from '../street-action'
+import { Stakes } from './HomeEntry'
 
 interface HomeTableProps {
   view: TableView | null
@@ -21,47 +38,28 @@ interface HomeTableProps {
   code: string | null
   send: (command: Command) => void
   onLeave: () => void
+  /** The nearby host's way to let another phone in. */
+  invite?: ReactNode
+  /** Told when that opens, so the first code can be made. */
+  onInviteOpen?: () => void
+  /** Nearby host only: closes the table for everyone. */
+  onEnd?: () => void
+  /** A line this phone should know about, such as "keep the screen on". */
+  notice?: string | null
 }
 
-const STREET_NAME: Record<string, string> = { preflop: 'Preflop', flop: 'Flop', turn: 'Turn', river: 'River', showdown: 'Showdown' }
-const NEXT_DEAL: Record<string, string> = { preflop: 'Deal the flop', flop: 'Deal the turn', turn: 'Deal the river', river: 'Showdown' }
-
-function money(amount: number): string {
-  return amount.toLocaleString()
+const VIEWS = [
+  { id: 'hand', name: 'Hand' },
+  { id: 'table', name: 'Table' },
+] as const
+const NEXT_DEAL: Record<string, string> = {
+  preflop: 'Deal the flop',
+  flop: 'Deal the turn',
+  turn: 'Deal the river',
+  river: 'Show the cards',
 }
 
-/**
- * The blinds now, and with a blind clock, the level and the time left in it.
- * Counted by the server's clock (each view carries it), not this phone's,
- * so every phone at the table shows the same countdown.
- */
-function BlindsLine({ view }: { view: TableView }) {
-  const endsAt = levelEndsAt(view)
-  const [left, setLeft] = useState<number | null>(null)
-  useEffect(() => {
-    if (endsAt === null) return
-    const skew = view.now - Date.now()
-    const update = () => setLeft(endsAt - (Date.now() + skew))
-    const first = window.setTimeout(update, 0)
-    const timer = window.setInterval(update, 1000)
-    return () => {
-      window.clearTimeout(first)
-      window.clearInterval(timer)
-    }
-  }, [endsAt, view.now])
-
-  const blinds = currentBlinds(view)
-  const text = `Blinds ${money(blinds.smallBlind)}/${money(blinds.bigBlind)}${blinds.ante > 0 ? `, ante ${money(blinds.ante)}` : ''}`
-  if (!view.config.levelMinutes) return <span className="home-blinds-line">{text}</span>
-  if (endsAt === null || !view.clock) return <span className="home-blinds-line">{text} · up every {view.config.levelMinutes} min, from the first deal</span>
-  const next = risingBlinds(view.config, view.clock.level + 1)
-  return (
-    <span className="home-blinds-line">
-      Level {view.clock.level} · {text} ·{' '}
-      {left === null ? '' : left > 0 ? `${clock(left)} to ${money(next.smallBlind)}/${money(next.bigBlind)}` : `${money(next.smallBlind)}/${money(next.bigBlind)} from the next hand`}
-    </span>
-  )
-}
+type Open = null | 'menu' | 'players' | 'stakes' | 'invite' | 'leave' | 'end'
 
 /** 12:04 */
 function clock(ms: number): string {
@@ -70,441 +68,611 @@ function clock(ms: number): string {
 }
 
 /**
- * The home game table, the same on every phone: the pot, the street, every
- * seat's stack and bet, and whose turn it is. The player to act gets their
- * buttons. The host's phone also deals (turns the streets), pays out the
+ * Time left in the blind level, by the server's clock (each view carries it),
+ * not this phone's, so every phone shows the same countdown. Null without one.
+ */
+function useLevelClock(view: TableView | null): number | null {
+  const endsAt = view ? levelEndsAt(view) : null
+  const now = view?.now ?? 0
+  const [left, setLeft] = useState<number | null>(null)
+  useEffect(() => {
+    if (endsAt === null) return
+    const skew = now - Date.now()
+    const update = () => setLeft(endsAt - (Date.now() + skew))
+    const first = window.setTimeout(update, 0)
+    const timer = window.setInterval(update, 1000)
+    return () => {
+      window.clearTimeout(first)
+      window.clearInterval(timer)
+    }
+  }, [endsAt, now])
+  return endsAt === null ? null : left
+}
+
+function blindsText(b: { smallBlind: number; bigBlind: number; ante: number }): string {
+  return `${chips(b.smallBlind)} / ${chips(b.bigBlind)}${b.ante > 0 ? `, ante ${chips(b.ante)}` : ''}`
+}
+
+/**
+ * The home game table, the same on every phone. The player to act gets the
+ * slider. The host's phone also deals, turns the streets and pays out the
  * showdown. Nobody, the host included, can act for anyone else's seat.
  */
-export function HomeTable({ view, status, detail, error, onClearError, myId, isHost, code, send, onLeave }: HomeTableProps) {
-  const [confirmLeave, setConfirmLeave] = useState(false)
-  const shareLink = code ? `${location.origin}${location.pathname}?room=${code}` : null
+export function HomeTable(props: HomeTableProps) {
+  const { view, status, detail, error, onClearError, myId, isHost, code, send, onLeave } = props
+  const [look, setLook] = useState<View>(() => readEnum('poker.view', ['hand', 'table'] as const, 'hand'))
+  const [open, setOpen] = useState<Open>(null)
+  const [picked, setPicked] = useState<{ hand: number; pots: string[][] } | null>(null)
+  const left = useLevelClock(view)
+
+  const place = code ? `Room ${code}` : 'Nearby'
+  const between = view ? betweenHands(view) : false
+  const over = view?.phase === 'hand-over'
+  const outcome = useMemo(
+    () =>
+      view && over
+        ? handOutcome(
+            {
+              handInProgress: false,
+              players: view.players,
+              communityCards: view.cards === 'online' ? view.board : [],
+              dealerIndex: view.dealerIndex,
+              lastResults: view.lastResults,
+            },
+            myId,
+          )
+        : null,
+    [view, over, myId],
+  )
+
+  const me = view?.players.find((p) => p.id === myId)
+  const actor = view?.phase === 'betting' ? view.players[view.currentPlayerIndex] : undefined
+  const mine = view && actor && actor.id === myId ? options(view, actor.id) : null
+  const busted = me !== undefined && between && (me.isEliminated || me.stack === 0)
+  const people = useMemo(() => new Set(view?.players.map((p) => p.id)), [view])
+
+  const openInvite = () => {
+    props.onInviteOpen?.()
+    setOpen('invite')
+  }
+
+  // The pots the host is paying out; a pot only one player can win needs no picking.
+  const picks =
+    picked && view && picked.hand === view.handNumber && picked.pots.length === view.pots.length
+      ? picked.pots
+      : (view?.pots.map((pot) => (pot.eligiblePlayerIds.length === 1 ? [...pot.eligiblePlayerIds] : [])) ?? [])
+  const nameOf = (id: string) => view?.players.find((p) => p.id === id)?.name ?? id
+
+  // Taking back the last step is offered in every phase, also on your own turn.
+  const takeBack = !view?.canUndo ? null : view.canUndo === 'dealer' || (isHost && view.phase === 'street-done') ? 'Undo' : 'Take it back'
+  const undo = takeBack && (
+    <button type="button" className="btn" onClick={() => send({ type: 'undo' })}>
+      {takeBack}
+    </button>
+  )
+
+  let main: ReactNode
+  let foot: ReactNode
+  if (!view) {
+    main = (
+      <div className="room-wait">
+        <h1>{status === 'open' ? 'Finding your seat' : status === 'closed' ? 'The table is closed' : 'Connecting'}</h1>
+        <p className="muted">{detail ?? (code ? `Room ${code}` : 'Nearby table')}</p>
+      </div>
+    )
+  } else if (view.phase === 'lobby') {
+    main = <Gathering view={view} code={code} isHost={isHost} myId={myId} onInvite={props.invite ? openInvite : undefined} onOrder={() => setOpen('players')} />
+    foot = isHost ? (
+      <div className="foot-wait">
+        <button type="button" className="btn-go btn-big" disabled={!canStartHand(view)} onClick={() => send({ type: 'startHand' })}>
+          {canStartHand(view) ? 'Deal the first hand' : 'Waiting for players'}
+        </button>
+      </div>
+    ) : (
+      <div className="foot-wait">
+        <p className="muted">The host deals the first hand</p>
+      </div>
+    )
+  } else if (isHost && view.phase === 'showdown') {
+    const ready = picks.length > 0 && picks.every((ids) => ids.length > 0)
+    main = (
+      <div className="award">
+        <h1>Who won?</h1>
+        <p className="muted">Turn the cards over, then pick the winner. Pick two or more to split.</p>
+        {view.pots.map((pot, i) => (
+          <section key={i}>
+            <h2 className="num">
+              {view.pots.length === 1 ? 'Pot' : i === 0 ? 'Main pot' : view.pots.length > 2 ? `Side pot ${i}` : 'Side pot'}{' '}
+              {chips(pot.amount)}
+            </h2>
+            <div className="award-who">
+              {pot.eligiblePlayerIds.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="award-one"
+                  aria-pressed={picks[i]?.includes(id) ?? false}
+                  onClick={() =>
+                    setPicked({
+                      hand: view.handNumber,
+                      pots: picks.map((ids, at) => (at !== i ? ids : ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])),
+                    })
+                  }
+                >
+                  <Face name={nameOf(id)} bot={false} />
+                  {nameOf(id)}
+                </button>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    )
+    foot = (
+      <div className="foot-wait">
+        {undo}
+        <button type="button" className="btn-go btn-big" disabled={!ready} onClick={() => send({ type: 'award', winnersByPot: picks })}>
+          Pay out
+        </button>
+      </div>
+    )
+  } else {
+    const online = view.cards === 'online'
+    const heroAt = view.players.findIndex((p) => p.id === myId)
+    const around = heroAt < 0 ? view.players : [...view.players.slice(heroAt + 1), ...view.players.slice(0, heroAt)]
+    const seats: StageSeat[] = around.map((p) => {
+      const did = over ? undefined : lastActionThisStreet(view.handLog, p, view.street, view.currentBet)
+      const away = !view.connected.includes(p.id)
+      return {
+        id: p.id,
+        name: p.name,
+        human: true,
+        stack: p.stack,
+        bet: over ? 0 : p.betThisStreet,
+        note: did === 'Check' ? 'Checks' : undefined,
+        status: p.isEliminated
+          ? 'Out'
+          : p.folded && !over
+            ? 'Folded'
+            : p.isAllIn && !over
+              ? 'All in'
+              : away
+                ? 'Offline'
+                : undefined,
+        dim: (p.folded && !over) || p.isEliminated || (over && !outcome?.winnerIds.has(p.id)),
+        acting: p.id === actor?.id,
+        dealer: view.players[view.dealerIndex]?.id === p.id,
+        winner: outcome?.winnerIds.has(p.id),
+        cards: view.revealed.includes(p.id) && p.holeCards.length === 2 ? p.holeCards : undefined,
+      }
+    })
+    const line =
+      view.phase === 'street-done' && !online
+        ? { text: NEXT_DEAL[view.street].replace('Deal the', 'Time for the').replace('Show the cards', 'Showdown') }
+        : view.phase === 'showdown'
+          ? { text: 'Showdown', sub: 'The host picks the winner', always: true }
+          : outcome
+            ? { text: outcome.headline, sub: outcome.pots.join('. '), always: true }
+            : sayLine({
+                state: { ...view, config: currentBlinds(view) },
+                meId: myId,
+                myTurn: mine !== null,
+                dealingStreet: null,
+                paused: false,
+                blindsUp: false,
+              })
+    main =
+      look === 'hand' && outcome && outcome.rows.length > 0 ? (
+        <HandEnd outcome={outcome} board={view.board} people={people} />
+      ) : (
+        <Stage
+          view={look}
+          say={line}
+          human
+          board={online ? view.board : null}
+          pot={`Pot ${chips(over ? view.lastResults.reduce((s, r) => s + r.potAmount, 0) : potTotal(view))}`}
+          seats={seats}
+          hero={
+            me
+              ? {
+                  name: 'You',
+                  cards: online ? (me.holeCards.length === 2 ? me.holeCards : null) : null,
+                  label: me.isEliminated ? (look === 'hand' ? 'You’re out' : 'Out') : me.isAllIn && !over ? 'All in' : `${look === 'hand' ? 'You have ' : ''}${chips(me.stack)}`,
+                  bet: over ? 0 : me.betThisStreet,
+                  dim: me.folded && !over,
+                  dealer: view.players[view.dealerIndex]?.id === me.id,
+                  extras: mine && takeBack && (
+                    <button type="button" className="pill" onClick={() => send({ type: 'undo' })}>
+                      {takeBack}
+                    </button>
+                  ),
+                }
+              : null
+          }
+        />
+      )
+
+    if (mine && me) {
+      foot = (
+        <Rail
+          key={`${view.handNumber}:${view.actionHistory.length}`}
+          legalActions={mine.actions}
+          toCall={mine.toCall}
+          minRaiseTo={mine.minTo}
+          maxRaiseTo={mine.maxTo}
+          stack={me.stack}
+          pot={potTotal(view)}
+          step={Math.max(1, Math.round(currentBlinds(view).bigBlind / 2))}
+          unit={currentBlinds(view).bigBlind}
+          canBeCalled={view.players.some((p) => p.id !== me.id && !p.folded && !p.isAllIn && !p.isEliminated)}
+          onAction={(action, amount) => send({ type: 'act', playerId: me.id, action, amount })}
+        />
+      )
+    } else {
+      const wait = actor
+        ? `Waiting for ${actor.name}`
+        : between
+          ? 'The host deals the next hand'
+          : view.phase === 'street-done'
+            ? 'The host turns the next card'
+            : null
+      foot = (
+        <div className="foot-wait">
+          {isHost && view.phase === 'street-done' ? (
+            <>
+              {undo}
+              <button type="button" className="btn-go btn-big" onClick={() => send({ type: 'advanceStreet' })}>
+                {NEXT_DEAL[view.street]}
+              </button>
+            </>
+          ) : isHost && between ? (
+            <>
+              {undo}
+              {busted && <Rebuy view={view} id={me.id} send={send} />}
+              <button type="button" className="btn-go btn-big" disabled={!canStartHand(view)} onClick={() => send({ type: 'startHand' })}>
+                {canStartHand(view) ? 'Next hand' : 'Needs two with chips'}
+              </button>
+            </>
+          ) : (
+            <>
+              {wait && <p className="muted">{wait}</p>}
+              {busted && <Rebuy view={view} id={me.id} send={send} go />}
+              {undo}
+            </>
+          )}
+        </div>
+      )
+    }
+  }
+
+  const next = view?.clock ? risingBlinds(view.config, view.clock.level + 1) : null
+  const link = code ? `${location.origin}${location.pathname}?room=${code}` : null
 
   return (
-    <div className="menu-scene home-scene">
-      <div className="menu-content home-content">
-        <header className="home-header">
-          <div>
-            <div className="home-room-label">{code ? 'Room' : 'Nearby'}</div>
-            <div className="home-room-code">{code ?? '····'}</div>
-          </div>
-          <div className="home-header-right">
-            <StatusPill status={status} detail={detail} />
-            {confirmLeave ? (
-              <span className="home-leave-confirm">
-                {isHost ? 'Leave? The room stays open; reopen it from the lobby.' : 'Leave the table?'}
-                <button type="button" className="lobby-reset-link" onClick={onLeave}>
-                  Yes
-                </button>
-                <button type="button" className="lobby-reset-link" onClick={() => setConfirmLeave(false)}>
-                  No
-                </button>
-              </span>
-            ) : (
-              <button type="button" className="menu-back-link" onClick={() => setConfirmLeave(true)}>
-                Leave
-              </button>
-            )}
-          </div>
-        </header>
-
-        {isHost && shareLink && view?.phase === 'lobby' && (
-          <p className="menu-hint home-share">
-            Friends open <strong>{shareLink}</strong>, or the app’s Home Game → Join with room <strong>{code}</strong>.
-            {view.cards === 'online'
-              ? ' The app deals: everyone sees their own two cards on their phone, and nobody else’s.'
-              : ' Deal the real cards; the phones keep the chips.'}
-          </p>
+    <div className="table room" data-view={look} data-end={look === 'hand' && outcome && outcome.rows.length > 0 ? '' : undefined}>
+      <header className="table-top">
+        <button type="button" className="place" aria-haspopup="dialog" onClick={() => setOpen('menu')}>
+          {place}
+          <ChevronDown />
+        </button>
+        {view && view.phase !== 'lobby' && (
+          <Choice
+            label="View"
+            value={look}
+            options={VIEWS}
+            onChange={(to) => {
+              setLook(to)
+              writeString('poker.view', to)
+            }}
+          />
         )}
+      </header>
 
-        {error && (
-          <button type="button" className="home-error" onClick={onClearError}>
-            {error}
-          </button>
-        )}
-
-        {!view ? (
-          <div className="menu-card lobby-card home-waiting">{status === 'open' ? 'Waiting for the table…' : 'Connecting to the room…'}</div>
-        ) : (
-          <>
-            <PotBar view={view} />
-            {view.cards === 'online' && <OnlineCards view={view} myId={myId} />}
-            <Seats view={view} myId={myId} isHost={isHost} send={send} />
-            <ActionPanel key={`${view.handNumber}-${view.actionHistory.length}-${view.street}`} view={view} myId={myId} send={send} />
-            <SelfControls view={view} myId={myId} send={send} />
-            {isHost && <DealerControls view={view} send={send} />}
-            {!isHost && betweenHands(view) && (
-              <p className="menu-hint home-center">
-                {view.phase === 'lobby' ? 'Waiting for the host to deal the first hand.' : 'Waiting for the host to deal the next hand.'}
+      <main className="table-main">
+        {(error || (view && status !== 'open')) && (
+          <div className="room-notes" role="status">
+            {view && status !== 'open' && <p>{status === 'closed' ? 'The table is closed' : (detail ?? 'Reconnecting…')}</p>}
+            {error && (
+              <p>
+                {error}
+                <button type="button" className="pill" onClick={onClearError}>
+                  OK
+                </button>
               </p>
             )}
-          </>
+          </div>
         )}
-      </div>
+        {main}
+      </main>
+      <footer className={`table-foot${over ? ' table-foot-end' : ''}`}>{foot}</footer>
+
+      {view && (
+        <div className="sr-only" role="status" aria-live="polite">
+          {announce(view.handLog, mine !== null, Math.min(mine?.toCall ?? 0, me?.stack ?? 0))}
+        </div>
+      )}
+
+      {open === 'menu' && (
+        <Sheet
+          title={place}
+          onClose={() => setOpen(null)}
+          actions={
+            <>
+              <button type="button" className="btn" onClick={() => setOpen('leave')}>
+                Leave table
+              </button>
+              {props.onEnd && (
+                <button type="button" className="btn" onClick={() => setOpen('end')}>
+                  End the game
+                </button>
+              )}
+            </>
+          }
+        >
+          {props.notice && <p className="muted">{props.notice}</p>}
+          <dl className="facts">
+            <dt>Connection</dt>
+            <dd>{status === 'open' ? 'Connected' : status === 'closed' ? 'Closed' : (detail ?? 'Connecting…')}</dd>
+            {view && (
+              <>
+                <dt>Blinds</dt>
+                <dd>{blindsText(currentBlinds(view))}</dd>
+                {!!view.config.levelMinutes && (
+                  <>
+                    <dt>Next level</dt>
+                    <dd>
+                      {!view.clock || !next || left === null
+                        ? `Every ${view.config.levelMinutes} minutes, from the first deal`
+                        : left > 0
+                          ? `${chips(next.smallBlind)} / ${chips(next.bigBlind)} in ${clock(left)}`
+                          : `${chips(next.smallBlind)} / ${chips(next.bigBlind)} from the next hand`}
+                    </dd>
+                  </>
+                )}
+                <dt>Cards</dt>
+                <dd>{view.cards === 'online' ? 'On screen' : 'Real'}</dd>
+              </>
+            )}
+          </dl>
+          {takeBack && (
+            <LinkRow
+              label={takeBack}
+              note="The last step"
+              onClick={() => {
+                send({ type: 'undo' })
+                setOpen(null)
+              }}
+            />
+          )}
+          {link && <ShareRow link={link} code={code!} />}
+          {props.invite && <LinkRow label="Add a player" onClick={openInvite} />}
+          {view && <LinkRow label="Players" end={view.players.length} onClick={() => setOpen('players')} />}
+          {view && isHost && (
+            <LinkRow label="Change the stakes" note={between ? undefined : 'Between hands'} disabled={!between} onClick={() => setOpen('stakes')} />
+          )}
+        </Sheet>
+      )}
+      {open === 'players' && view && (
+        <Sheet title="Players" onClose={() => setOpen(null)} onBack={() => setOpen('menu')}>
+          {isHost && <p className="muted">{between ? 'Put them in the order they sit.' : 'You can move or remove players between hands.'}</p>}
+          <Players view={view} myId={myId} editing={isHost && between} send={send} />
+        </Sheet>
+      )}
+      {open === 'stakes' && view && (
+        <StakesSheet
+          view={view}
+          onClose={() => setOpen(null)}
+          onBack={() => setOpen('menu')}
+          onSave={(config) => {
+            send({ type: 'configure', config })
+            setOpen(null)
+          }}
+        />
+      )}
+      {open === 'invite' && props.invite && (
+        <Sheet title="Add a player" onClose={() => setOpen(null)} closeLabel="Done">
+          {props.invite}
+        </Sheet>
+      )}
+      {open === 'leave' && (
+        <Sheet
+          title="Leave the table?"
+          onClose={() => setOpen(null)}
+          closeLabel="Stay"
+          actions={
+            <button type="button" className="btn btn-danger" onClick={onLeave}>
+              Leave
+            </button>
+          }
+        >
+          <p>{isHost ? 'The table stays open. Reopen it from Home game.' : 'Your seat is kept. Join again to come back.'}</p>
+        </Sheet>
+      )}
+      {open === 'end' && props.onEnd && (
+        <Sheet
+          title="End the game for everyone?"
+          onClose={() => setOpen(null)}
+          closeLabel="Keep playing"
+          actions={
+            <button type="button" className="btn btn-danger" onClick={props.onEnd}>
+              End game
+            </button>
+          }
+        >
+          <p>The table closes and its chips are gone.</p>
+        </Sheet>
+      )}
     </div>
   )
 }
 
-function StatusPill({ status, detail }: { status: RoomStatus; detail: string | null }) {
-  const label = status === 'open' ? 'Connected' : status === 'closed' ? 'Closed' : (detail ?? 'Connecting…')
-  return <span className={`home-status home-status-${status}`}>{label}</span>
-}
-
-function PotBar({ view }: { view: TableView }) {
-  const last = view.phase === 'hand-over' ? view.lastResults : []
-  const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? id
+function Rebuy({ view, id, send, go }: { view: TableView; id: string; send: (c: Command) => void; go?: boolean }) {
   return (
-    <section className="menu-card home-pot">
-      <div className="home-pot-row">
-        <span className="home-street">{view.handNumber === 0 ? 'No hand yet' : `Hand ${view.handNumber} · ${STREET_NAME[view.street]}`}</span>
-        <span className="home-pot-amount">Pot {money(potTotal(view))}</span>
-      </div>
-      <BlindsLine view={view} />
-      {last.length > 0 && (
-        <ul className="home-results">
-          {last.map((r, i) => (
-            <li key={i}>
-              {r.winnerIds.map(name).join(' & ')} {r.winnerIds.length > 1 ? 'split' : 'won'} {money(r.potAmount)}
-              {r.hand ? ` · ${r.hand}` : ''}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    <button type="button" className={go ? 'btn-go btn-big' : 'btn'} onClick={() => send({ type: 'rebuy', id })}>
+      Rebuy for {chips(view.config.startingStack)}
+    </button>
   )
 }
 
-/** Online cards: the board, and this phone's own two cards. */
-function OnlineCards({ view, myId }: { view: TableView; myId: string | null }) {
-  const mine = view.players.find((p) => p.id === myId)?.holeCards ?? []
-  if (view.handNumber === 0) return null
+/** Before the first hand: the number everyone needs, and who is here. */
+function Gathering({
+  view,
+  code,
+  isHost,
+  myId,
+  onInvite,
+  onOrder,
+}: {
+  view: TableView
+  code: string | null
+  isHost: boolean
+  myId: string | null
+  onInvite?: () => void
+  onOrder: () => void
+}) {
   return (
-    <section className="menu-card home-cards">
-      <div className="home-board" aria-label="Board">
-        {Array.from({ length: 5 }, (_, i) =>
-          view.board[i] ? (
-            <CardView key={`${view.handNumber}-b${i}`} card={view.board[i]} size="md" index={i} />
-          ) : (
-            <CardView key={`slot-${i}`} size="md" slot />
-          ),
-        )}
-      </div>
-      {mine.length === 2 && (
-        <div className="home-hand" aria-label="Your cards">
-          {mine.map((card, i) => (
-            <CardView key={`${view.handNumber}-h${i}`} card={card} size="lg" index={i} />
-          ))}
-        </div>
+    <div className="gather">
+      {code ? (
+        <>
+          <p className="muted">Join with room number</p>
+          <p className="gather-code num">{code}</p>
+          <ShareButton link={`${location.origin}${location.pathname}?room=${code}`} code={code} />
+        </>
+      ) : (
+        <>
+          <h1>Nearby table</h1>
+          {onInvite && (
+            <button type="button" className="btn" onClick={onInvite}>
+              Add a player
+            </button>
+          )}
+        </>
       )}
-    </section>
+      <ul className="gather-who">
+        {view.players.map((p) => (
+          <li key={p.id} className={view.connected.includes(p.id) ? undefined : 'gather-away'}>
+            <Face name={p.name} bot={false} me={p.id === myId} />
+            <span>{p.id === myId ? 'You' : p.name}</span>
+          </li>
+        ))}
+      </ul>
+      {view.players.length === 0 && <p className="muted">Nobody has joined yet</p>}
+      {isHost && view.players.length > 1 && (
+        <button type="button" className="pill" onClick={onOrder}>
+          Seat order
+        </button>
+      )}
+    </div>
   )
 }
 
-function Seats({ view, myId, isHost, send }: { view: TableView; myId: string | null; isHost: boolean; send: (c: Command) => void }) {
-  const editing = isHost && betweenHands(view)
-  const toAct = view.phase === 'betting' ? view.players[view.currentPlayerIndex]?.id : undefined
-  const inHand = !betweenHands(view)
+/** Shares the room's link the way the phone does it, or copies it. */
+function useShare(link: string, code: string): [string | null, () => void] {
+  const [done, setDone] = useState<string | null>(null)
+  const share = async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: `Poker, room ${code}`, url: link })
+      else {
+        await navigator.clipboard.writeText(link)
+        setDone('Link copied')
+      }
+    } catch {
+      // Closed the share menu, or no clipboard: the room number is on screen either way.
+    }
+  }
+  return [done, () => void share()]
+}
 
+function ShareButton({ link, code }: { link: string; code: string }) {
+  const [done, share] = useShare(link, code)
   return (
-    <ul className="menu-card home-seats">
-      {view.players.map((p, i) => {
-        const markers = [
-          inHand || view.handNumber > 0 ? (i === view.dealerIndex ? 'D' : null) : null,
-          inHand && i === view.smallBlindIndex ? 'SB' : null,
-          inHand && i === view.bigBlindIndex ? 'BB' : null,
-        ].filter(Boolean)
-        const connected = view.connected.includes(p.id)
-        const state = p.isEliminated ? 'out' : !inHand ? null : p.folded ? 'folded' : p.isAllIn ? 'all-in' : null
-        return (
-          <li key={p.id} className={`home-seat ${p.id === toAct ? 'home-seat-turn' : ''} ${state === 'folded' || state === 'out' ? 'home-seat-dim' : ''}`}>
-            <span className="seating-avatar" style={avatarStyle(p.name)} aria-hidden="true">
-              <span className="avatar-initial">{avatarInitial(p.name)}</span>
-              <AvatarBust name={p.name} />
-            </span>
-            <span className="home-seat-main">
-              <span className="home-seat-name">
-                {p.name}
-                {p.id === myId && <span className="home-you"> (you)</span>}
-                {!connected && p.id !== myId && <span className="home-offline" title="No phone connected"> · offline</span>}
+    <button type="button" className="btn" onClick={share}>
+      {done ?? 'Share the link'}
+    </button>
+  )
+}
+
+function ShareRow({ link, code }: { link: string; code: string }) {
+  const [done, share] = useShare(link, code)
+  return <LinkRow label="Share the link" note={done ?? link.replace(/^https?:\/\//, '')} onClick={share} />
+}
+
+function Players({ view, myId, editing, send }: { view: TableView; myId: string | null; editing: boolean; send: (c: Command) => void }) {
+  const [removing, setRemoving] = useState<string | null>(null)
+  if (view.players.length === 0) return <p className="muted">Nobody has joined yet.</p>
+  return (
+    <ul className="players">
+      {view.players.map((p, i) => (
+        <li key={p.id} className="row">
+          <Face name={p.name} bot={false} me={p.id === myId} />
+          <span className="row-main">
+            {p.name}
+            <small className="num">
+              {p.isEliminated ? 'Out' : chips(p.stack)}
+              {!view.connected.includes(p.id) && ', offline'}
+            </small>
+          </span>
+          {editing &&
+            (removing === p.id ? (
+              <span className="players-edit">
+                <button type="button" className="pill" onClick={() => setRemoving(null)}>
+                  Keep
+                </button>
+                <button type="button" className="pill btn-danger" onClick={() => send({ type: 'remove', id: p.id })}>
+                  Remove
+                </button>
               </span>
-              <span className="home-seat-sub">
-                {markers.map((m) => (
-                  <span key={m} className="home-marker">
-                    {m}
-                  </span>
-                ))}
-                {state && <span className="home-state">{state}</span>}
-                {p.betThisStreet > 0 && <span className="home-bet">bet {money(p.betThisStreet)}</span>}
-                {p.id !== myId && view.revealed.includes(p.id) && p.holeCards.length === 2 && (
-                  <span className="home-shown" aria-label={`${p.name} showed`}>
-                    {p.holeCards.map((card, c) => (
-                      <CardView key={c} card={card} size="sm" animate={false} />
-                    ))}
-                  </span>
-                )}
-              </span>
-            </span>
-            <span className="home-stack">{money(p.stack)}</span>
-            {editing && (
-              <span className="home-seat-edit">
-                <button type="button" className="home-icon-btn" aria-label={`Move ${p.name} up`} disabled={i === 0} onClick={() => send({ type: 'move', id: p.id, toIndex: i - 1 })}>
-                  ▲
+            ) : (
+              <span className="players-edit">
+                <button type="button" className="pill" aria-label={`Move ${p.name} up`} disabled={i === 0} onClick={() => send({ type: 'move', id: p.id, toIndex: i - 1 })}>
+                  Up
                 </button>
                 <button
                   type="button"
-                  className="home-icon-btn"
+                  className="pill"
                   aria-label={`Move ${p.name} down`}
                   disabled={i === view.players.length - 1}
                   onClick={() => send({ type: 'move', id: p.id, toIndex: i + 1 })}
                 >
-                  ▼
+                  Down
                 </button>
-                <button type="button" className="home-icon-btn" aria-label={`Remove ${p.name}`} onClick={() => send({ type: 'remove', id: p.id })}>
-                  ✕
+                <button type="button" className="pill" aria-label={`Remove ${p.name}`} onClick={() => setRemoving(p.id)}>
+                  Remove
                 </button>
               </span>
-            )}
-          </li>
-        )
-      })}
-      {view.players.length === 0 && <li className="menu-hint home-center">Nobody has joined yet.</li>}
+            ))}
+        </li>
+      ))}
     </ul>
   )
 }
 
-/** The betting buttons, only ever for this phone's own seat. */
-function ActionPanel({ view, myId, send }: { view: TableView; myId: string | null; send: (c: Command) => void }) {
-  const actor = view.phase === 'betting' ? view.players[view.currentPlayerIndex] : undefined
-  const mine = actor !== undefined && actor.id === myId
-  const choices = actor && mine ? options(view, actor.id) : null
-  const [amount, setAmount] = useState('')
-
-  if (!actor) return null
-  if (!choices) {
-    return <p className="menu-hint home-center">Waiting for {actor.name}…</p>
-  }
-
-  const pot = potTotal(view)
-  const clamp = (to: number) => Math.min(Math.max(Math.round(to), choices.minTo), choices.maxTo)
-  const potRaise = (fraction: number) => clamp(view.currentBet + (pot + choices.toCall) * fraction)
-  const raiseKind: ActionType | undefined = choices.actions.find((a) => a === 'bet' || a === 'raise')
-  const typed = Number(amount)
-  const valid = amount !== '' && typed >= choices.minTo && typed <= choices.maxTo
-  const act = (action: ActionType, to?: number) => {
-    send({ type: 'act', playerId: actor.id, action, amount: to })
-    setAmount('')
-  }
-
+function StakesSheet({
+  view,
+  onClose,
+  onBack,
+  onSave,
+}: {
+  view: TableView
+  onClose: () => void
+  onBack: () => void
+  onSave: (config: HomeConfig) => void
+}) {
+  const [draft, setDraft] = useState<HomeConfig>(() => ({ ...view.config, levelMinutes: view.config.levelMinutes ?? 0 }))
   return (
-    <section className="menu-card home-actions home-actions-mine">
-      <h2 className="menu-section">Your turn</h2>
-      <div className="home-action-row">
-        {choices.actions.includes('fold') && (
-          <button type="button" className="btn btn-secondary" onClick={() => act('fold')}>
-            Fold
-          </button>
-        )}
-        {choices.actions.includes('check') && (
-          <button type="button" className="btn btn-secondary" onClick={() => act('check')}>
-            Check
-          </button>
-        )}
-        {choices.actions.includes('call') && (
-          <button type="button" className="btn btn-primary" onClick={() => act('call')}>
-            Call {money(choices.toCall)}
-          </button>
-        )}
-        {choices.actions.includes('all-in') && (
-          <button type="button" className="btn btn-secondary" onClick={() => act('all-in')}>
-            All-in {money(actor.stack + actor.betThisStreet)}
-          </button>
-        )}
-      </div>
-      {raiseKind && (
-        <div className="home-raise">
-          <div className="home-action-row">
-            {(
-              [
-                ['Min', choices.minTo],
-                ['½ pot', potRaise(0.5)],
-                ['Pot', potRaise(1)],
-              ] as const
-            ).map(([label, to]) => (
-              <button key={label} type="button" className="menu-option" onClick={() => setAmount(String(to))}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="home-action-row">
-            <input
-              className="home-amount"
-              inputMode="numeric"
-              placeholder={`${money(choices.minTo)}–${money(choices.maxTo)}`}
-              aria-label={raiseKind === 'bet' ? 'Bet amount' : 'Raise to'}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
-            />
-            <button type="button" className="btn btn-primary" disabled={!valid} onClick={() => act(raiseKind, typed)}>
-              {raiseKind === 'bet' ? 'Bet' : 'Raise to'} {valid ? money(typed) : ''}
-            </button>
-          </div>
-        </div>
-      )}
-    </section>
-  )
-}
-
-function DealerControls({ view, send }: { view: TableView; send: (c: Command) => void }) {
-  return (
-    <section className="menu-card home-dealer">
-      <h2 className="menu-section">Dealer</h2>
-      {view.phase === 'street-done' && (
-        <button type="button" className="btn menu-start" onClick={() => send({ type: 'advanceStreet' })}>
-          {NEXT_DEAL[view.street]}
-        </button>
-      )}
-      {view.phase === 'showdown' && <ShowdownPicker view={view} send={send} />}
-      {betweenHands(view) && (
-        <>
-          <button type="button" className="btn menu-start" disabled={!canStartHand(view)} onClick={() => send({ type: 'startHand' })}>
-            {view.handNumber === 0 ? 'Deal the first hand' : 'Deal the next hand'}
-          </button>
-          {!canStartHand(view) && <p className="menu-hint">Needs two players with chips.</p>}
-          <BlindsEditor view={view} send={send} />
-        </>
-      )}
-    </section>
-  )
-}
-
-/**
- * What a phone may do for itself beyond betting: take back its own last move
- * (the server only offers it to whoever made it), and buy back in when busted.
- */
-function SelfControls({ view, myId, send }: { view: TableView; myId: string | null; send: (c: Command) => void }) {
-  const me = view.players.find((p) => p.id === myId)
-  const busted = me !== undefined && betweenHands(view) && (me.isEliminated || me.stack === 0)
-  if (!view.canUndo && !busted) return null
-  return (
-    <div className="home-self">
-      {busted && (
-        <button type="button" className="btn btn-primary" onClick={() => send({ type: 'rebuy', id: me.id })}>
-          Rebuy for {money(view.config.startingStack)}
-        </button>
-      )}
-      {view.canUndo && (
-        <button type="button" className="lobby-reset-link" onClick={() => send({ type: 'undo' })}>
-          {view.canUndo === 'dealer' ? 'Undo the last deal' : 'Undo my last move'}
-        </button>
-      )}
-    </div>
-  )
-}
-
-function ShowdownPicker({ view, send }: { view: TableView; send: (c: Command) => void }) {
-  const [picked, setPicked] = useState<string[][]>(() => view.pots.map((pot) => (pot.eligiblePlayerIds.length === 1 ? [...pot.eligiblePlayerIds] : [])))
-  const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? id
-  const toggle = (potIndex: number, id: string) =>
-    setPicked((all) => all.map((ids, i) => (i !== potIndex ? ids : ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])))
-  const ready = picked.length === view.pots.length && picked.every((ids) => ids.length > 0)
-
-  return (
-    <div className="home-showdown">
-      <p className="menu-hint">Turn the cards over, then tap who won each pot. Tap two or more to split it.</p>
-      {view.pots.map((pot, i) => (
-        <div key={i} className="home-pot-pick">
-          <div className="home-pot-pick-title">
-            {view.pots.length > 1 ? (i === 0 ? 'Main pot' : `Side pot ${i}`) : 'Pot'} · {money(pot.amount)}
-          </div>
-          <div className="home-action-row">
-            {pot.eligiblePlayerIds.map((id) => (
-              <button
-                key={id}
-                type="button"
-                className={`menu-option ${picked[i]?.includes(id) ? 'menu-option-on' : ''}`}
-                aria-pressed={picked[i]?.includes(id)}
-                onClick={() => toggle(i, id)}
-              >
-                {name(id)}
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
-      <button type="button" className="btn menu-start" disabled={!ready} onClick={() => send({ type: 'award', winnersByPot: picked })}>
-        Pay out
-      </button>
-    </div>
-  )
-}
-
-function BlindsEditor({ view, send }: { view: TableView; send: (c: Command) => void }) {
-  const [open, setOpen] = useState(false)
-  const [draft, setDraft] = useState(() => ({ ...view.config, levelMinutes: view.config.levelMinutes ?? 0 }))
-  if (!open) {
-    return (
-      <button type="button" className="lobby-reset-link" onClick={() => setOpen(true)}>
-        Change the blinds
-      </button>
-    )
-  }
-  const field = (key: keyof typeof draft, label: string) => (
-    <label className="home-field">
-      <span>{label}</span>
-      <input
-        inputMode="numeric"
-        value={draft[key]}
-        onChange={(e) => setDraft((d) => ({ ...d, [key]: Number(e.target.value.replace(/\D/g, '')) || 0 }))}
-      />
-    </label>
-  )
-  return (
-    <div className="home-blinds">
-      {field('smallBlind', 'Small blind')}
-      {field('bigBlind', 'Big blind')}
-      {field('ante', 'Ante')}
-      {field('startingStack', 'New players start with')}
-<div className="menu-field-row">
-          <span className="menu-field-label">Rising blinds</span>
-          <button
-            type="button"
-            className={`menu-option menu-toggle ${draft.levelMinutes ? 'menu-option-on' : ''}`}
-            aria-pressed={!!draft.levelMinutes}
-            onClick={() => setDraft((c) => ({ ...c, levelMinutes: c.levelMinutes ? 0 : DEFAULT_LEVEL_MINUTES }))}
-          >
-            {draft.levelMinutes ? 'On' : 'Off'}
-          </button>
-        </div>
-        {!!draft.levelMinutes && (
-          <div className="menu-options">
-            {LEVEL_MINUTE_OPTIONS.map((m) => (
-              <button
-                key={m}
-                type="button"
-                className={`menu-option ${draft.levelMinutes === m ? 'menu-option-on' : ''}`}
-                aria-pressed={draft.levelMinutes === m}
-                onClick={() => setDraft((c) => ({ ...c, levelMinutes: m }))}
-              >
-                Every {m} min
-              </button>
-            ))}
-          </div>
-        )}
-      {view.clock && <p className="menu-hint">The blinds above are level 1; the clock stays on level {view.clock.level}.</p>}
-      <div className="home-action-row">
-        <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>
-          Cancel
-        </button>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => {
-            send({ type: 'configure', config: draft })
-            setOpen(false)
-          }}
-        >
+    <Sheet
+      title="Stakes"
+      onClose={onClose}
+      onBack={onBack}
+      closeLabel="Cancel"
+      actions={
+        <button type="button" className="btn-go" onClick={() => onSave(draft)}>
           Save
         </button>
-      </div>
-    </div>
+      }
+    >
+      <Stakes config={draft} onChange={setDraft} stackLabel="New players start with" />
+      {view.clock && <p className="muted">These are the blinds of level 1. The clock stays on level {view.clock.level}.</p>}
+    </Sheet>
   )
 }

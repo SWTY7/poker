@@ -1,76 +1,57 @@
 import type { RivalsData, SeatPlan } from '../game/rivals'
 import { scoutingDetails } from '../game/rivals'
-import { avatarInitial, avatarStyle } from './avatar'
-import { DealIcon } from './icons'
-import { SUIT_PATH } from './suit-icons'
+import { Face } from './Face'
+import { Page } from './parts'
+import { Split } from './Split'
 
 interface TableSeatingProps {
   seats: SeatPlan[]
   rivals: RivalsData
-  /** What you're sitting down to, e.g. "$5/$10 cash game". */
+  /** What you're sitting down to, e.g. "Lisbon". */
   title: string
+  /** The money line under it. */
+  detail: string
+  /** The tour city, for its picture. */
+  city?: string
   onSit: () => void
   onBack: () => void
 }
 
-/**
- * The walk from the rail to your seat: who is already at the table, and what
- * you remember of them. A rival you've seen enough of gets your notes; one you
- * haven't gets a line saying so; a walk-in is simply someone nobody knows.
- */
-export function TableSeating({ seats, rivals, title, onSit, onBack }: TableSeatingProps) {
+/** What you remember of someone: your notes, or that you have none yet. */
+function noteOn(seat: SeatPlan, rivals: RivalsData): string {
+  if (seat.kind === 'walk-in') return 'Nobody here has seen them play.'
+  const record = rivals.rivals[seat.rival.id]
+  const note = scoutingDetails(seat.rival, record)
+  if (note) return `${note.charAt(0).toUpperCase()}${note.slice(1)}.`
+  return record && record.sessions > 0 ? 'You’ve met, but not long enough to say much.' : 'You haven’t met.'
+}
+
+/** Who is at the table, and what you remember of them, before you pay. */
+export function TableSeating({ seats, rivals, title, detail, city, onSit, onBack }: TableSeatingProps) {
   return (
-    <div className="menu-scene">
-      <svg className="menu-watermark menu-watermark-a" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d={SUIT_PATH.hearts} />
-      </svg>
-      <svg className="menu-watermark menu-watermark-b" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d={SUIT_PATH.clubs} />
-      </svg>
-
-      <div className="menu-content">
-        <div className="menu-wordmark-row">
-          <div className="menu-wordmark">
-            <span className="menu-wordmark-text">Who&rsquo;s at the table</span>
-          </div>
-          <div className="menu-bankroll-row">
-            <button type="button" className="menu-back-link" onClick={onBack}>
-              ← Lobby
-            </button>
-          </div>
-        </div>
-
-        <div className="menu-card lobby-card">
-          <h2 className="menu-section">{title}</h2>
-          <ul className="seating-list">
-            {seats.map((seat) => {
-              const record = seat.kind === 'rival' ? rivals.rivals[seat.rival.id] : undefined
-              const note = seat.kind === 'rival' ? scoutingDetails(seat.rival, record) : null
-              let line: string
-              if (seat.kind === 'walk-in') line = 'A walk-in. Nobody here has seen them play.'
-              else if (note) line = `${note.charAt(0).toUpperCase()}${note.slice(1)}.`
-              else if (record && record.sessions > 0) line = 'You’ve sat with them before, but not long enough to say much.'
-              else line = 'First time at a table together.'
-              return (
-                <li key={seat.name} className="seating-row">
-                  <span className="seating-avatar" style={avatarStyle(seat.name)} aria-hidden="true">
-                    {avatarInitial(seat.name)}
-                  </span>
-                  <span className="seating-text">
-                    <span className="seating-name">{seat.name}</span>
-                    <span className={`seating-note ${note ? 'seating-note-known' : ''}`}>{line}</span>
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-
-          <button type="button" className="btn menu-start" onClick={onSit}>
-            <DealIcon className="menu-start-icon" />
+    <Split city={city}>
+      <Page
+        title={title}
+        onBack={onBack}
+        action={
+          <button type="button" className="btn-go" onClick={onSit}>
             Take your seat
           </button>
-        </div>
-      </div>
-    </div>
+        }
+      >
+        <p className="lede num">{detail}</p>
+        <ul className="seating">
+          {seats.map((seat) => (
+            <li key={seat.name} className="row">
+              <Face name={seat.name} bot />
+              <span className="row-main">
+                {seat.name}
+                <small>{noteOn(seat, rivals)}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Page>
+    </Split>
   )
 }
