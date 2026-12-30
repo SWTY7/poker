@@ -45,7 +45,7 @@ export function YourPlay({ profile, onBack }: { profile: Profile; onBack: () => 
         <Results profile={profile} />
       ) : hands.length === 0 ? (
         <p className="lede page-note">
-          No hands yet. Every hand you play alone against the bots for money is kept here, on this device only.
+          No hands yet. Every hand you play alone against the bots is kept here, on this device only.
         </p>
       ) : (
         <>

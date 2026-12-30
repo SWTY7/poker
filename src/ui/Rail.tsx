@@ -7,6 +7,8 @@ import { chips, potShare, railMarks, railModel, railStops, raiseTo, type RailInp
  * thumb that dealt the hand or dragged the knob must not play by accident.
  */
 export const PRESS_GUARD_MS = 250
+/** After a play, the slider answers again only if the table refused it (a home game's server can). */
+const PLAYED_MS = 1500
 /** Below this width the slider uses its phone proportions. */
 const NARROW = 560
 const TICKS = 25
@@ -111,6 +113,8 @@ export function Rail({ onAction, unit, ...input }: RailProps) {
       blockedUntil.current = performance.now() + PRESS_GUARD_MS + 100
       return
     }
+    // One decision, one play: a double press must not answer the next one too.
+    blockedUntil.current = performance.now() + PLAYED_MS
     onAction(move.type, move.amount)
   }
 
@@ -283,6 +287,8 @@ export function Rail({ onAction, unit, ...input }: RailProps) {
           className="rail-knob num"
           style={{ width: knobW, transform: `translateX(${at - knobW / 2}px)` }}
           aria-label={label}
+          // A held Enter repeats the click; only a fresh press may play.
+          onKeyDown={(e) => e.repeat && (e.key === 'Enter' || e.key === ' ') && e.preventDefault()}
           onClick={play}
         >
           <svg viewBox="0 0 10 18" aria-hidden="true" data-off={move.zone === 'fold' || (!fold && move.zone === 'base') || undefined}>

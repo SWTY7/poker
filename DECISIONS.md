@@ -9,3 +9,5 @@
 - 2026-12-31 PROPOSED: calling all-in needs a second press, raising all-in needs the slider at its far end. Reason: hard to do by accident.
 - 2026-12-31 PROPOSED: a player who busts out of a tournament finishes in the place they went out in, even if they watch on. Reason: watching could move them up into the money.
 - 2026-12-31 PROPOSED: the table shows plain chip counts; money screens show `$`.
+- 2026-12-31 PROPOSED: the touch shortcuts (swipe up to fold, double-tap to check or call) are gone. Reason: the slider does both in one movement, and a stray swipe could fold.
+- 2026-12-31 PROPOSED: blinds, tournament level, players left and everyone's position are in the table menu, not on the table. A rise in the blinds is said when it happens, and the end of a hand says who gets paid when one more player has to go out. Reason: Quiet shows one decision.

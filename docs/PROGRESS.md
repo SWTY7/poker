@@ -293,7 +293,7 @@ the only check that parses the CSS.
 
 ## Verification, as of this writing
 
-768 tests as of the last full run (2026-12-31); `npx vitest run`, `npx tsc -b` and `npx oxlint` are all clean. Re-run
+771 tests as of the last full run (2026-12-31); `npx vitest run`, `npx tsc -b` and `npx oxlint` are all clean. Re-run
 them rather than trust this number — it moves.
 
 **Use `npx tsc -b`, not `npx tsc --noEmit -p .`**: `tsconfig.json` only lists project references, so

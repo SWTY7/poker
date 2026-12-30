@@ -1,4 +1,5 @@
 import type { GameState, HandLogEntry } from '../poker/game-state'
+import { cardToString } from '../poker/card'
 import { chips } from './slider'
 
 /** The one line at the top of the table: who did what, or what is happening. */
@@ -8,6 +9,8 @@ export interface Say {
   text: string
   /** The rest of the round, in muted words. */
   sub?: string
+  /** The muted words matter in Table view too: how the pots went, what to do next. */
+  always?: boolean
 }
 
 const STREET: Record<string, string> = { flop: 'The flop', turn: 'The turn', river: 'The river', showdown: 'Showdown' }
@@ -34,6 +37,17 @@ export function verb(entry: HandLogEntry, you = false): string {
 }
 
 const SHORT: Record<string, string> = { fold: 'folded', check: 'checked', call: 'called', 'all-in': 'all in' }
+
+/** One line of plain English for the screen-reader live region. `toCall` is what the player would really pay. */
+export function announce(log: HandLogEntry[], myTurn: boolean, toCall: number): string {
+  if (myTurn) return toCall > 0 ? `Your turn. ${chips(toCall)} to call.` : 'Your turn. You can check.'
+  const last = log[log.length - 1]
+  if (!last) return ''
+  if (last.kind === 'result') return last.message ?? ''
+  if (last.kind === 'deal') return last.cards?.length ? `${last.street}: ${last.cards.map(cardToString).join(', ')}` : last.street
+  if (last.kind === 'blind') return `${last.playerName} posts the ${last.message}, ${chips(last.amount ?? 0)}`
+  return last.kind === 'action' ? `${last.playerName} ${verb(last, last.playerName === 'You')}` : ''
+}
 
 /** What the others did since the bet you have to answer: "2 folded, Bea called". */
 function restOfRound(entries: HandLogEntry[]): string | undefined {

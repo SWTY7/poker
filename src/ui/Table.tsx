@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { ActionType, GameState, HandLogEntry } from '../poker/game-state'
+import type { ActionType, GameState } from '../poker/game-state'
 import { getLegalActions, maxRaiseTargetAmount, minRaiseTargetAmount } from '../poker/betting'
 import { totalPot } from '../poker/pot'
 import { positionLabels, POSITION_NAMES } from '../poker/position'
@@ -20,7 +20,7 @@ import { asChips, ChevronDown, Choice, Field, LinkRow, signedChips, Toggle } fro
 import { chips } from './slider'
 import { Rail } from './Rail'
 import { handOutcome } from './result'
-import { sayLine, verb } from './say'
+import { announce, sayLine } from './say'
 import { Sheet } from './Sheet'
 import { HistorySheet, LeaveSheet, PositionsSheet, ReviewSheet, YourHandSheet } from './sheets'
 import { Stage, type StageSeat, type View } from './Stage'
@@ -81,16 +81,6 @@ interface TableProps {
   reviewHand?: HandRecord | null
   /** Hints on: the solve's mix and a professional's choice, on your turn. */
   hint?: Hint | null
-}
-
-/** One line of plain English for the screen-reader live region. */
-function announce(log: HandLogEntry[], isHumanTurn: boolean, toCall: number): string {
-  if (isHumanTurn) return toCall > 0 ? `Your turn. ${chips(toCall)} to call.` : 'Your turn. You can check.'
-  const last = log[log.length - 1]
-  if (!last) return ''
-  if (last.kind === 'result') return last.message ?? ''
-  if (last.kind === 'deal') return `${last.street}: ${last.cards?.map(cardToString).join(', ')}`
-  return last.kind === 'action' ? `${last.playerName} ${verb(last, last.playerName === 'You')}` : ''
 }
 
 export function Table(props: TableProps) {
@@ -162,7 +152,11 @@ export function Table(props: TableProps) {
   }, [reviewable])
 
   const pot = over ? state.lastResults.reduce((s, r) => s + r.potAmount, 0) : totalPot(state.players)
-  const toCall = me ? Math.max(state.currentBet - me.betThisStreet, 0) : 0
+  // A short stack calls for less, and can only win that much from each player.
+  const toCall = me ? Math.min(Math.max(state.currentBet - me.betThisStreet, 0), me.stack) : 0
+  const winnable = me
+    ? state.players.reduce((sum, p) => sum + Math.min(p.totalContributed, me.totalContributed + toCall), 0)
+    : 0
   const net = youId !== null ? (props.session.netByPlayer[youId] ?? 0) : null
   const canSkip = Boolean(isSolo && state.handInProgress && !isHumanTurn && !isSpectating && !needsReveal && !paused)
 
@@ -245,9 +239,9 @@ export function Table(props: TableProps) {
     ) : undefined
 
   const say = over
-    ? { text: settled && outcome ? outcome.headline : 'Showdown', sub: outcome?.pots.join('. ') }
+    ? { text: settled && outcome ? outcome.headline : 'Showdown', sub: outcome?.pots.join('. '), always: true }
     : needsReveal && current
-      ? { text: `Pass to ${current.name}`, sub: 'Cards stay face down until then' }
+      ? { text: `Pass to ${current.name}`, sub: 'Cards stay face down until then', always: true }
       : sayLine({
           state,
           meId: me?.id ?? null,
@@ -344,7 +338,9 @@ export function Table(props: TableProps) {
                     {isSolo ? 'You have' : `${me.name} has`} {chips(me.stack)}
                   </strong>
                   <span className="muted">
-                    {me.stack > 0 ? `${ordinal(rank(me.id))} of ${inPlay}` : 'Out of chips'}
+                    {me.stack > 0
+                      ? `${ordinal(rank(me.id))} of ${inPlay}${tournament?.bubble ? `, top ${tournament.placesPaid} paid` : ''}`
+                      : 'Out of chips'}
                   </span>
                 </>
               )}
@@ -433,6 +429,8 @@ export function Table(props: TableProps) {
             </dd>
             {tournament && (
               <>
+                <dt>Level</dt>
+                <dd>{tournament.level}</dd>
                 <dt>Next level</dt>
                 <dd>
                   {tournament.handsUntilNextLevel > 0
@@ -470,13 +468,13 @@ export function Table(props: TableProps) {
       )}
       {open === 'history' && <HistorySheet log={state.handLog} activeId={me?.id ?? null} {...frame} />}
       {open === 'positions' && (
-        <PositionsSheet inUse={new Set(positions.values())} mine={me && positions.get(me.id)} {...frame} />
+        <PositionsSheet at={new Map(state.players.flatMap((p) => (positions.has(p.id) ? [[positions.get(p.id)!, p.id === youId ? 'You' : p.name]] : [])))} {...frame} />
       )}
       {open === 'hand' && me && (
         <YourHandSheet
           madeHand={madeHand}
           position={positions.has(me.id) ? POSITION_NAMES[positions.get(me.id)!].replace(' — ', ': ') : undefined}
-          potOdds={toCall > 0 && !over ? toCall / (totalPot(state.players) + toCall) : null}
+          potOdds={toCall > 0 && !over ? toCall / (winnable + toCall) : null}
           odds={odds}
           {...frame}
         />
@@ -507,7 +505,7 @@ export function Table(props: TableProps) {
         <LeaveSheet
           handsPlayed={props.session.handsPlayed}
           net={net}
-          stack={me?.stack ?? props.startingStack}
+          stack={state.players.find((p) => p.id === props.humanIds[0])?.stack ?? props.startingStack}
           startingStack={props.startingStack}
           handInProgress={state.handInProgress}
           practice={props.practice}

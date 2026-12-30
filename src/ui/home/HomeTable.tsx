@@ -19,7 +19,7 @@ import { ChevronDown, Choice, LinkRow } from '../parts'
 import { chips } from '../slider'
 import { Rail } from '../Rail'
 import { handOutcome } from '../result'
-import { sayLine } from '../say'
+import { announce, sayLine } from '../say'
 import { Sheet } from '../Sheet'
 import { Stage, type StageSeat, type View } from '../Stage'
 import { lastActionThisStreet } from '../street-action'
@@ -143,6 +143,14 @@ export function HomeTable(props: HomeTableProps) {
       : (view?.pots.map((pot) => (pot.eligiblePlayerIds.length === 1 ? [...pot.eligiblePlayerIds] : [])) ?? [])
   const nameOf = (id: string) => view?.players.find((p) => p.id === id)?.name ?? id
 
+  // Taking back the last step is offered in every phase, also on your own turn.
+  const takeBack = !view?.canUndo ? null : view.canUndo === 'dealer' || (isHost && view.phase === 'street-done') ? 'Undo' : 'Take it back'
+  const undo = takeBack && (
+    <button type="button" className="btn" onClick={() => send({ type: 'undo' })}>
+      {takeBack}
+    </button>
+  )
+
   let main: ReactNode
   let foot: ReactNode
   if (!view) {
@@ -202,8 +210,9 @@ export function HomeTable(props: HomeTableProps) {
     )
     foot = (
       <div className="foot-wait">
+        {undo}
         <button type="button" className="btn-go btn-big" disabled={!ready} onClick={() => send({ type: 'award', winnersByPot: picks })}>
-          {ready ? 'Pay out' : 'Pick a winner'}
+          Pay out
         </button>
       </div>
     )
@@ -241,9 +250,9 @@ export function HomeTable(props: HomeTableProps) {
       view.phase === 'street-done' && !online
         ? { text: NEXT_DEAL[view.street].replace('Deal the', 'Time for the').replace('Show the cards', 'Showdown') }
         : view.phase === 'showdown'
-          ? { text: 'Showdown', sub: 'The host picks the winner' }
+          ? { text: 'Showdown', sub: 'The host picks the winner', always: true }
           : outcome
-            ? { text: outcome.headline, sub: outcome.pots.join('. ') }
+            ? { text: outcome.headline, sub: outcome.pots.join('. '), always: true }
             : sayLine({
                 state: { ...view, config: currentBlinds(view) },
                 meId: myId,
@@ -272,6 +281,11 @@ export function HomeTable(props: HomeTableProps) {
                   bet: over ? 0 : me.betThisStreet,
                   dim: me.folded && !over,
                   dealer: view.players[view.dealerIndex]?.id === me.id,
+                  extras: mine && takeBack && (
+                    <button type="button" className="pill" onClick={() => send({ type: 'undo' })}>
+                      {takeBack}
+                    </button>
+                  ),
                 }
               : null
           }
@@ -302,11 +316,6 @@ export function HomeTable(props: HomeTableProps) {
           : view.phase === 'street-done'
             ? 'The host turns the next card'
             : null
-      const undo = view.canUndo && (
-        <button type="button" className="btn" onClick={() => send({ type: 'undo' })}>
-          {view.canUndo === 'dealer' || (isHost && view.phase === 'street-done') ? 'Undo' : 'Take it back'}
-        </button>
-      )
       foot = (
         <div className="foot-wait">
           {isHost && view.phase === 'street-done' ? (
@@ -379,8 +388,7 @@ export function HomeTable(props: HomeTableProps) {
 
       {view && (
         <div className="sr-only" role="status" aria-live="polite">
-          {mine ? 'Your turn. ' : ''}
-          {view.handLog.slice(-1).map((e) => e.message)}
+          {announce(view.handLog, mine !== null, Math.min(mine?.toCall ?? 0, me?.stack ?? 0))}
         </div>
       )}
 
@@ -426,6 +434,16 @@ export function HomeTable(props: HomeTableProps) {
               </>
             )}
           </dl>
+          {takeBack && (
+            <LinkRow
+              label={takeBack}
+              note="The last step"
+              onClick={() => {
+                send({ type: 'undo' })
+                setOpen(null)
+              }}
+            />
+          )}
           {link && <ShareRow link={link} code={code!} />}
           {props.invite && <LinkRow label="Add a player" onClick={openInvite} />}
           {view && <LinkRow label="Players" end={view.players.length} onClick={() => setOpen('players')} />}

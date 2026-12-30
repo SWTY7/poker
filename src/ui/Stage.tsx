@@ -210,6 +210,7 @@ export function Stage({ view, say, board, pot, hero, seats, children, human }: S
         <div className="ring-middle">
           <p className={`ring-say${say.who ? ' ring-say-action' : ''}`}>{say.text}</p>
           {middle}
+          {say.always && say.sub && <p className="ring-note muted">{say.sub}</p>}
         </div>
       </div>
       {hero && (

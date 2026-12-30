@@ -29,8 +29,8 @@ const STREET_TITLE: Record<Street, string> = {
 }
 
 function describe(entry: HandLogEntry): string {
-  if (entry.kind === 'blind') return `posts the ${entry.message}, ${chips(entry.amount ?? 0)}`
-  if (entry.kind === 'ante') return `antes ${chips(entry.amount ?? 0)}`
+  if (entry.kind === 'blind') return `${entry.playerName === 'You' ? 'post' : 'posts'} the ${entry.message}, ${chips(entry.amount ?? 0)}`
+  if (entry.kind === 'ante') return `${entry.playerName === 'You' ? 'ante' : 'antes'} ${chips(entry.amount ?? 0)}`
   if (entry.kind === 'action') return verb(entry, entry.playerName === 'You')
   return entry.message ?? ''
 }
@@ -233,7 +233,7 @@ const SEATS: { label: PositionLabel; name: string; text: string }[] = [
   { label: 'BTN', name: 'Button', text: 'The dealer. Acts last on the flop, turn and river: the best seat at the table.' },
 ]
 
-export function PositionsSheet({ inUse, mine, ...frame }: { inUse: Set<string>; mine?: string } & SheetFrame) {
+export function PositionsSheet({ at, ...frame }: { at: Map<string, string> } & SheetFrame) {
   return (
     <Sheet title="Positions" {...frame}>
       <p className="muted">
@@ -245,7 +245,7 @@ export function PositionsSheet({ inUse, mine, ...frame }: { inUse: Set<string>; 
           <li key={s.label}>
             <strong>
               {s.name} <span className="muted">{s.label}</span>
-              {mine === s.label ? <em>You</em> : inUse.has(s.label) ? null : <span className="muted"> · not at this table</span>}
+              {at.get(s.label) === 'You' ? <em>You</em> : <span className="muted"> · {at.get(s.label) ?? 'not at this table'}</span>}
             </strong>
             <span className="muted">{s.text}</span>
           </li>
@@ -253,7 +253,7 @@ export function PositionsSheet({ inUse, mine, ...frame }: { inUse: Set<string>; 
       </ul>
       <p className="muted note">
         Bigger tables add UTG+1, UTG+2 and MP+1, each one seat later than the plain version. With two players the dealer
-        posts the small blind and acts first after the flop.
+        posts the small blind, acts first before the flop and last after it.
       </p>
     </Sheet>
   )

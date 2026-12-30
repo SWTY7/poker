@@ -290,6 +290,11 @@
   letter-spacing: -0.5px;
   white-space: nowrap;
 }
+.ring-note {
+  max-width: 520px;
+  font-size: 16px;
+  text-align: center;
+}
 .ring-hero {
   position: absolute;
   bottom: 0;
@@ -1022,6 +1027,12 @@
   .ring .pot {
     grid-row: 4;
   }
+  .ring-note {
+    grid-column: 1 / -1;
+    grid-row: 5;
+    padding: 0 12px;
+    font-size: 15px;
+  }
   [data-sides='1'] .ring-say,
   [data-sides='1'] .ring .pot {
     grid-column: 2 / -2;
@@ -1330,6 +1341,11 @@
   }
   .ring-say {
     display: none;
+  }
+  .ring-note {
+    max-width: 220px;
+    font-size: 14px;
+    text-align: left;
   }
   .ring-hero {
     left: auto;
