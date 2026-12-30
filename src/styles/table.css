@@ -854,7 +854,22 @@
     font-size: 18px;
   }
   .foot-wait .btn-big {
-    width: 100%;
+    flex: 1;
+    min-width: 0;
+    min-height: 76px;
+    padding: 0 16px;
+  }
+  .foot-wait .btn {
+    flex: none;
+    padding: 0 22px;
+    white-space: nowrap;
+  }
+  /* With a rebuy as well, the main step gets a line of its own. */
+  .foot-wait:has(> :nth-child(3)) {
+    flex-wrap: wrap;
+  }
+  .foot-wait:has(> :nth-child(3)) .btn-big {
+    flex: 1 0 100%;
   }
   .foot-end {
     flex-wrap: wrap;
@@ -1066,7 +1081,7 @@
     margin-left: 62px;
   }
   .end-won .cards {
-    --w: 50px;
+    --w: min(50px, calc((100vw - 48px - 62px - 24px) / 5));
   }
   .end-rows:has(li:nth-child(3)) li {
     --face: 44px;

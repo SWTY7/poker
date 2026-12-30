@@ -104,8 +104,10 @@ interface TournamentExitPayload {
   standings: Standing[]
   names: Record<string, string>
   humanId: string
-  /** True when the human quit rather than the tournament actually concluding — see LeaveDialog's note on what that does and doesn't tell you. */
+  /** True when the human left before the tournament actually concluded, by quitting or after busting. */
   forfeited: boolean
+  /** They had no chips left, so their place was settled when they went out. */
+  busted: boolean
   handsPlayed: number
   biggestPot: number
 }
@@ -143,6 +145,7 @@ function GameScreen({ config, entry, onTableExit, onTournamentExit }: GameScreen
       names,
       humanId: game.humanIds[0],
       forfeited: false,
+      busted: false,
       handsPlayed: game.session.handsPlayed,
       biggestPot: game.session.biggestPot,
     })
@@ -171,13 +174,18 @@ function GameScreen({ config, entry, onTableExit, onTournamentExit }: GameScreen
     // That's the human's finish; the rest of the field's eventual order was
     // never played out, so this reports just the one row rather than
     // guessing at standings nobody simulated.
+    // Someone who busted first keeps the place they went out in, however long
+    // they watched the others play on.
     const playersRemaining = game.state?.players.filter((p) => !p.isEliminated).length ?? entry.fieldSize
+    const wentOut = game.state?.eliminationOrder.indexOf(humanId) ?? -1
+    const position = wentOut >= 0 ? entry.fieldSize - wentOut : playersRemaining
     const names = Object.fromEntries((game.state?.players ?? []).map((p) => [p.id, p.name]))
     onTournamentExit({
-      standings: [{ playerId: humanId, position: playersRemaining }],
+      standings: [{ playerId: humanId, position }],
       names,
       humanId,
       forfeited: true,
+      busted: wentOut >= 0,
       handsPlayed: game.session.handsPlayed,
       biggestPot: game.session.biggestPot,
     })
@@ -423,6 +431,7 @@ function App() {
         city: city?.city,
         cityId: city?.id,
         forfeited: payload.forfeited,
+        busted: payload.busted,
       },
     })
   }

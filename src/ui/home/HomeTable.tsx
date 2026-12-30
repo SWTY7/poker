@@ -153,7 +153,7 @@ export function HomeTable(props: HomeTableProps) {
       </div>
     )
   } else if (view.phase === 'lobby') {
-    main = <Gathering view={view} code={code} isHost={isHost} myId={myId} onInvite={props.invite ? openInvite : undefined} />
+    main = <Gathering view={view} code={code} isHost={isHost} myId={myId} onInvite={props.invite ? openInvite : undefined} onOrder={() => setOpen('players')} />
     foot = isHost ? (
       <div className="foot-wait">
         <button type="button" className="btn-go btn-big" disabled={!canStartHand(view)} onClick={() => send({ type: 'startHand' })}>
@@ -304,7 +304,7 @@ export function HomeTable(props: HomeTableProps) {
             : null
       const undo = view.canUndo && (
         <button type="button" className="btn" onClick={() => send({ type: 'undo' })}>
-          {view.canUndo === 'dealer' ? 'Undo the deal' : 'Take it back'}
+          {view.canUndo === 'dealer' ? 'Undo' : 'Take it back'}
         </button>
       )
       foot = (
@@ -375,7 +375,7 @@ export function HomeTable(props: HomeTableProps) {
         )}
         {main}
       </main>
-      <footer className="table-foot">{foot}</footer>
+      <footer className={`table-foot${over ? ' table-foot-end' : ''}`}>{foot}</footer>
 
       {view && (
         <div className="sr-only" role="status" aria-live="polite">
@@ -503,12 +503,14 @@ function Gathering({
   isHost,
   myId,
   onInvite,
+  onOrder,
 }: {
   view: TableView
   code: string | null
   isHost: boolean
   myId: string | null
   onInvite?: () => void
+  onOrder: () => void
 }) {
   return (
     <div className="gather">
@@ -537,7 +539,11 @@ function Gathering({
         ))}
       </ul>
       {view.players.length === 0 && <p className="muted">Nobody has joined yet</p>}
-      {isHost && view.players.length > 1 && <p className="muted">Set the seat order under {code ? `Room ${code}` : 'Nearby'}, Players.</p>}
+      {isHost && view.players.length > 1 && (
+        <button type="button" className="pill" onClick={onOrder}>
+          Seat order
+        </button>
+      )}
     </div>
   )
 }

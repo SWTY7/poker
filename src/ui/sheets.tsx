@@ -279,29 +279,34 @@ export function LeaveSheet({
   /** Leaving now gives up whatever is already in the pot. */
   handInProgress: boolean
   onConfirm: () => void
-  tournament?: { playersRemaining: number; fieldSize: number }
+  tournament?: { place: number; fieldSize: number; out: boolean }
   practice?: boolean
   read?: ReadLine[]
 } & SheetFrame) {
   return (
     <Sheet
-      title={tournament ? 'Quit the tournament?' : practice ? 'Leave the table?' : 'Cash out?'}
+      title={tournament ? (tournament.out ? 'Leave the tournament?' : 'Quit the tournament?') : practice ? 'Leave the table?' : 'Cash out?'}
       {...frame}
       onBack={undefined}
-      closeLabel="Keep playing"
+      closeLabel={tournament?.out ? 'Keep watching' : 'Keep playing'}
       actions={
-        <button type="button" className={tournament || handInProgress ? 'btn btn-danger' : 'btn-go'} onClick={onConfirm}>
-          {tournament ? 'Quit tournament' : 'Leave table'}
+        <button type="button" className={!tournament?.out && (tournament || handInProgress) ? 'btn btn-danger' : 'btn-go'} onClick={onConfirm}>
+          {tournament?.out ? 'See result' : tournament ? 'Quit tournament' : 'Leave table'}
         </button>
       }
     >
-      {tournament && (
+      {tournament?.out && (
         <p>
-          You finish {ordinal(tournament.playersRemaining)} of {tournament.fieldSize}. Tournament chips are not cash, so
+          You went out {ordinal(tournament.place)} of {tournament.fieldSize}.
+        </p>
+      )}
+      {tournament && !tournament.out && (
+        <p>
+          You finish {ordinal(tournament.place)} of {tournament.fieldSize}. Tournament chips are not cash, so
           only your place counts, and the others’ places are never played out.
         </p>
       )}
-      {handInProgress && <p>A hand is still going. What you already put in the pot stays there.</p>}
+      {handInProgress && !tournament?.out && <p>A hand is still going. What you already put in the pot stays there.</p>}
       <dl className="facts">
         <dt>Hands played</dt>
         <dd>{handsPlayed}</dd>

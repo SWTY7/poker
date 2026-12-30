@@ -223,6 +223,7 @@ export function Table(props: TableProps) {
     return 1 + state.players.filter((p) => p.stack > mine).length
   }
   const inPlay = state.players.filter((p) => p.stack > 0).length
+  const outAt = me ? state.eliminationOrder.indexOf(me.id) : -1
   const lastIn = [...state.players].sort((a, b) => b.stack - a.stack)[0].name
   const tableWon = !canStartHand && (me?.stack ?? 0) > 0
 
@@ -288,7 +289,7 @@ export function Table(props: TableProps) {
               heroPlayer
                 ? {
                     name: isSolo ? 'You' : heroPlayer.name,
-                    cards: me ? (me.isEliminated ? null : me.holeCards) : 'back',
+                    cards: me ? (me.isEliminated && me.holeCards.length === 0 ? null : me.holeCards) : 'back',
                     label: heroPlayer.isEliminated
                       ? 'You’re out'
                       : heroPlayer.isAllIn && !over
@@ -317,6 +318,19 @@ export function Table(props: TableProps) {
             </p>
             <button type="button" className="btn-go btn-big" onClick={() => show('leave')}>
               {tournament ? 'Finish' : props.practice ? 'Leave table' : 'Cash out'}
+            </button>
+          </div>
+        ) : over && isSolo && me?.stack === 0 ? (
+          <div className="foot-end" key="out">
+            <p>
+              <strong>You’re out of chips</strong>
+            </p>
+            <button type="button" className="btn foot-review" onClick={onNextHand}>
+              Watch
+            </button>
+            {/* Nothing is left to lose here, so no question first. */}
+            <button type="button" className="btn-go btn-big" onClick={props.onExit}>
+              {tournament ? 'See result' : 'Leave table'}
             </button>
           </div>
         ) : over ? (
@@ -378,7 +392,9 @@ export function Table(props: TableProps) {
                 ? isSolo
                   ? me?.isAllIn
                     ? 'You’re all in'
-                    : 'You folded'
+                    : me?.isEliminated
+                      ? 'You’re out'
+                      : 'You folded'
                   : 'The hand plays on'
                 : props.waitingOn && !dealingStreet
                   ? `Waiting for ${props.waitingOn}`
@@ -494,7 +510,13 @@ export function Table(props: TableProps) {
           handInProgress={state.handInProgress}
           practice={props.practice}
           read={props.readOnYou?.()}
-          tournament={tournament && { playersRemaining: tournament.playersRemaining, fieldSize: tournament.fieldSize }}
+          tournament={
+            tournament && {
+              place: outAt >= 0 ? tournament.fieldSize - outAt : tournament.playersRemaining,
+              fieldSize: tournament.fieldSize,
+              out: outAt >= 0,
+            }
+          }
           onConfirm={props.onExit}
           {...frame}
         />

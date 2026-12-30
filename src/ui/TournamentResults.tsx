@@ -18,6 +18,8 @@ export interface TournamentOutcome {
   cityId?: string
   /** True if the human left before the tournament actually finished. */
   forfeited: boolean
+  /** True if they had run out of chips by then. */
+  busted?: boolean
 }
 
 interface TournamentResultsProps {
@@ -27,7 +29,7 @@ interface TournamentResultsProps {
 
 /** Where you finished and what it paid, and then everyone else. */
 export function TournamentResults({ outcome, onDone }: TournamentResultsProps) {
-  const { standings, names, humanId, fieldSize, prizePool, buyIn, city, cityId, forfeited } = outcome
+  const { standings, names, humanId, fieldSize, prizePool, buyIn, city, cityId, forfeited, busted } = outcome
   const position = standings.find((s) => s.playerId === humanId)?.position ?? fieldSize
   const prize = prizeForPosition(prizePool, fieldSize, position)
   const payLine = prizesForField(prizePool, fieldSize)
@@ -56,7 +58,9 @@ export function TournamentResults({ outcome, onDone }: TournamentResultsProps) {
         </p>
         {forfeited ? (
           <p className="muted results-note">
-            You left with {position - 1} other {position === 2 ? 'player' : 'players'} still in, so nobody else’s place is known.
+            {busted
+              ? 'You ran out of chips and left the others to play on.'
+              : `You left with ${position - 1} other ${position === 2 ? 'player' : 'players'} still in, so nobody else’s place is known.`}
           </p>
         ) : (
           <ol className="results-list">
