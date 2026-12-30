@@ -1,46 +1,49 @@
-# Design
+# Design: Quiet
 
-Tokens live in `src/styles/*.css`. Use the variables; don't hard-code values.
-Mockups: `design/` and `poker-ui-directions.html`.
+Your cards, the pot, one decision. Everything else waits until you ask for it.
+The target is `docs/picks/2026-12-30-new-design/` (`b.png`, `screens/b_*.jpg`, `src/b.html`); what was built is in `docs/screens/quiet/`.
+Tokens live in `src/styles/quiet.css`. Use the variables; don't write colours inline.
 
-## Color
-- bg `--bg` #100e0c; panel `--panel` #17140f; felt `--felt` #163a28
-- text `--text` #f2efe6; dim `--text-dim` #a8a293
-- accent `--accent` #cdae70 (deep `--accent-deep` #8a6a3c)
-- positive `--green` #6fae7f; negative `--red` #c9707f
-- lines `--line` #38321f, `--line-soft` #2f2a1c
-- Dark only.
+## Colour (light / dark)
+- Page `--bg` #fbfbfa / #141517; text `--text` #15161a / #f2f2f0
+- Second voice `--soft` #5c5e66 / #c3c4c9 and `--muted` #64666e / #a0a2a9
+- Grooves and pills `--track` #ecebe8 / #25272b; lines `--line` #e2e1dc / #2e3035
+- The one accent, green: fill `--green` #0b7a4b / #0f8354, as text `--green-text` #0b7a4b / #3fc488
+- `--danger` #b3261e / #ff8a80 only for things that can't be undone
+- Text is at least 4.5:1 on what it sits on, pills included.
 
 ## Type
-- Heading/display `--font-display`: Source Serif 4, Georgia, serif
-- Mono (numbers, labels) `--font-mono`: Space Mono
-- Scale `--fs-2xs` .58rem to `--fs-3xl` 2.2rem
+- Inter variable, bundled (SIL Open Font License, `public/licenses/Inter-OFL.txt`). One family for everything.
+- Body 17px, weight 500. One large line per screen, everything else body size or a little smaller.
+- Tabular numerals for chips. Plain chip counts at the table; `$` only where the bankroll is involved.
 
-## Spacing/layout
-- `--sp-1` .25rem to `--sp-7` 2.2rem
-- Radius `--r-sm` .4rem, `--r-md` .6rem
+## Spacing
+- Page edge `--pad`: 40px, 20px under 700px, plus the phone's safe areas.
+- Whitespace separates; a thin line where whitespace isn't enough. No boxes around groups.
+- Anything you press is at least 44px.
 
-## How to redesign (process)
-- Theme first, then detail. Order: tokens (color, type, radius, shadow, motion) -> shared pieces (button, panel, chip, playing card) -> table screen -> lobby and menus -> home game on a phone -> motion polish. One commit per stage.
-- Design phone and desktop together, not one after the other. Decide tokens and shared pieces for both at once; build the phone layout first (it is the tighter one, and the home game is phone-only), then widen.
-- After every stage, look at it at 390px and at 1280px in the browser before committing. A change that only works at one width is not done.
-- Visual direction comes from one chosen mockup in `design/`. Don't blend directions.
+## Cards and faces
+- Ivory face, large rank, standard suit shapes, red and near-black, a thin edge, no pattern. Same card in light and dark.
+- Portraits are drawn for this app (rendered from the mock-up's own character scene). Cities are flat drawings in code (`src/ui/city-art.ts`).
+
+## The slider
+- Left to fold, right to raise, press to play. Moving it never plays anything.
+- It starts on Check or Call, so the usual decision is one press. Fold shows only when there is a bet to call.
+- Presses are ignored for 250ms after it appears or is let go. Calling all-in asks for a second press.
+- Arithmetic in `src/ui/slider.ts` (tested), the control in `src/ui/Rail.tsx`. It works by touch, mouse, keyboard and screen reader.
+
+## Light and dark
+- Follows the system; Settings has System, Light, Dark. No other themes.
 
 ## Rules
-- No value written inline: colors, sizes, radii, shadows and durations come from the tokens in `src/styles/tokens.css`. Add a token before adding a one-off value.
-- One accent color. Positive and negative colors only mean won/lost or good/bad, never decoration.
-- Type: one display face for headings, one text face for everything else, tabular numerals for chips, pots and stacks. No more than three sizes on one screen.
-- The table is the hero: the pot, the board, your cards and your decision get the most space and contrast. Chrome (HUD, menus, logs) stays quiet.
-- Avoid the template look: no row of identical rounded cards as a layout, no gradient-on-everything, no emoji as icons, no decoration that carries no information.
-- Motion explains something (a card dealt, chips moving to the pot, a winner). Keep it under 300ms, and respect `prefers-reduced-motion`.
-- Touch targets are at least 44px. Nothing important sits under the phone's notch or home bar (use the safe-area insets).
-- Contrast: body text at least 4.5:1 against its background.
+- One clear action per screen, in green. The rest are quiet pills or text.
+- More detail is one press away, never open by default.
+- Results never cover the board or the cards.
+- Every player is visible in Table view, on a phone too.
+- Things that can be pressed look pressable. No icon whose meaning isn't obvious.
+- Few words, in plain English.
+- Motion only explains (a card dealt, the knob moving), and stops with reduced motion.
+- Check every change at 360, 390, 1194 and 1440 wide, light and dark.
 
-## Direction from sunwoo (2026-10-03)
-Not a "premium AI dashboard". It should read as made by a designer with a specific taste.
-- Avoid: excessive rounded cards, centered layouts, gold-on-brown gradients, generic line icons, glassmorphism, symmetrical card grids.
-- One strong visual metaphor, and the UI derives from it. The lobby is a poker room, not a SaaS dashboard.
-- Far fewer containers. Not every piece of information needs a card: use whitespace, type, dividers and spatial hierarchy instead of nested rounded rectangles.
-- Use poker-native elements where they communicate something: chips, table silhouettes, cards, the dealer button, tournament boards, seating, stakes. No decorative suits or symbols that say nothing. Every decorative element communicates or reinforces the game's world; cut anything that only looks premium.
-- The table is spatial, not symmetrical. Players sit around it and their information orients toward their seat and stays tied to that player.
-- A player is one seat presentation: name, stack, position, hole cards, current action and chips committed together, not a dashboard card. Borders and backgrounds only where they improve grouping or readability.
+## Picks
+- 2026-12-31, whole app: B Quiet over A First Seat, C Broadcast, D Poster, E Tells, F Ink.
