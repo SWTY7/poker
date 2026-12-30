@@ -54,7 +54,11 @@ export function Choice<T extends string | number>({
           type="button"
           aria-pressed={o.id === value}
           disabled={o.disabled}
-          onClick={() => onChange(o.id)}
+          onClick={(event) => {
+            // After a mouse or a finger, Enter belongs to the table again, not to this button.
+            if (event.detail > 0) event.currentTarget.blur()
+            onChange(o.id)
+          }}
         >
           {o.name}
         </button>
