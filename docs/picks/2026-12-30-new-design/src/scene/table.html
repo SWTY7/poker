@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf8><script type=importmap>{"imports":{"three":"/three/three.module.js"}}</script><body style="margin:0;background:#222"><script type=module>
+import * as THREE from 'three';import {build,LIGHT,TOP} from './scene.js';import {renderAccum} from './accum.js'
+const q=new URLSearchParams(location.search),J=JSON.parse(q.get('j')||'{}'),n=+q.get('n')||24
+const S=await build(J.build||{});window.shots=[]
+for(const s of J.shots){const c=new THREE.PerspectiveCamera(s.fov||50,s.w/s.h,.1,60);c.position.set(...s.pos);if(s.up)c.up.set(...s.up);c.lookAt(...s.at);if(s.shift)c.setViewOffset(s.w,s.h,s.shift[0]*s.w,s.shift[1]*s.h,s.w,s.h)
+const cv=await renderAccum({...LIGHT,...s.o,scene:S.clone(),camera:c,w:s.w,h:s.h,samples:s.n||n});cv.dataset.name=s.name;cv.style.cssText='display:block;max-width:100%';document.body.append(cv)}
+document.title='done'</script>

@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf8><script type=importmap>{"imports":{"three":"/three/three.module.js"}}</script><body style="margin:0;display:flex;flex-wrap:wrap;background:#888"><script type=module>
+import * as THREE from 'three';import {buildPerson} from './people.js';import {renderAccum} from './accum.js'
+const q=new URLSearchParams(location.search),ids=(q.get('id')||'tomas,lina,jax,mona,bea').split(','),W=+q.get('w')||420,H=+q.get('h')||520,yaw=+q.get('yaw')||.25
+for(const id of ids){const s=new THREE.Scene();s.background=new THREE.Color('#a8998a');s.add(buildPerson(id,{res:+q.get('res')||.8,right:q.get('r')||'rest',left:q.get('l')||'rest'}));
+const c=new THREE.PerspectiveCamera(24,W/H,.1,50);c.position.set(Math.sin(yaw)*6,.0,Math.cos(yaw)*6);c.lookAt(0,q.get('full')?-.6:-.25,0);if(q.get('full'))c.fov=32,c.updateProjectionMatrix()
+document.body.append(await renderAccum({scene:s,camera:c,w:W,h:H,samples:+q.get('n')||24,shadow:1024,extent:2.6,center:[0,-.4,0],lights:[{pos:[2.6,2.2,3.4],size:.8,vert:1,target:[0,-.2,0],color:'#ffe2c0',i:75},{pos:[-3,1.6,-2.6],size:.6,vert:1,target:[0,-.1,0],color:'#9fc4ff',i:60}],dome:{full:1,i:1.5,fn:v=>[.9+.2*v.x,.9,1-.1*v.x]},env:{panels:[{w:4,h:4,pos:[4,3,4],color:'#fff',i:4},{w:2,h:5,pos:[-5,1,1],color:'#cfe0ff',i:2}]},exposure:.85}))}
+document.title='done'</script>

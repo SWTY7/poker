@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8"><title>…</title>
+<style>
+*{box-sizing:border-box;margin:0}body{width:100vw;height:100vh;overflow:hidden;position:relative;font:500 17px/1.3 "Inter Display";color:#15161a;background:#fbfbfa;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;--g:#0b7a4b;--m:#75777f}
+button{font:inherit;color:inherit;border:0;background:none}
+.face{display:inline-block;border-radius:50%;flex:none}
+.abs{position:absolute}.m{color:var(--m)}
+.sw{position:absolute;right:32px;top:28px;display:flex;background:#ecebe8;border-radius:26px;padding:4px}.sw button{height:44px;padding:0 22px;border-radius:22px;font-weight:600;color:#5c5e66}.sw .on{background:#fff;color:#15161a;box-shadow:0 1px 4px #0003}
+.row{display:flex;justify-content:center;gap:14px}.card{display:block;filter:drop-shadow(0 1px 1px #0002) drop-shadow(0 10px 18px #0000001c)}
+.slot{border-radius:9px;border:2px dashed #d3d2cd}
+.say{display:flex;align-items:center;gap:18px;font-size:44px;font-weight:600;letter-spacing:-1.3px;white-space:nowrap}
+.rail{position:absolute;height:88px;border-radius:44px;background:#ecebe8;box-shadow:inset 0 2px 5px #0000001f}
+.rail>button{position:absolute;top:0;height:88px;font-weight:600;font-size:21px;color:#3e4047}
+.rail .knob{top:7px;height:74px;border-radius:37px;background:var(--g);color:#fff;font-size:24px;font-weight:650;box-shadow:inset 0 1.500px 0 #ffffff55,0 2px 3px #0003,0 9px 18px #0b7a4b59;display:flex;align-items:center;justify-content:center;gap:12px;white-space:nowrap}
+.knob svg{width:15px;opacity:.75}.tick{position:absolute;width:2px;background:#b5b4ae;border-radius:1px}.tl{white-space:nowrap;position:absolute;transform:translateX(-50%);font-size:17px;font-weight:550;color:#5c5e66}
+</style><body><script type="module">
+import{S,PH,G,show,fmt,face,lock,chev}from'./ui.js';import{card,pipIcon}from'./cards.js';import{TOUR,art}from'./cities.js'
+const C=(k,w,o={})=>card(k,{simple:1,radius:22,attr:`style="width:${w}px"`,...o})
+const arr='<svg viewBox="0 0 10 18" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 2 9l6 7"/></svg>',arrR=arr.replace('<svg','<svg style="transform:scaleX(-1)"')
+const sw=on=>`<div class="sw"><button class="${on=='h'?'on':''}">Hand</button><button class="${on=='t'?'on':''}">Table</button></div>`
+// One rail: slide left to fold, right to raise, press the knob to play it.
+function rail(x,y,w,at){const a=w*.40,b=w-60;let t='';for(let i=0;i<=24;i++){const X=a+(b-a)*i/24;t+=`<i class="tick" style="left:${X}px;top:${i%8?36:30}px;height:${i%8?16:28}px"></i>`}
+ const lab=[[0,'800'],[8,'1,600'],[16,'2,400'],[24,'All in']].map(([i,l])=>`<span class="tl" style="left:${a+(b-a)*i/24}px;top:-34px">${l}</span>`).join('')
+ return`<div class="rail" style="left:${x}px;top:${y}px;width:${w}px">${t}${lab}<button style="left:0;width:${w*.13}px">Fold</button>${at=="raise"?`<button style="left:${w*.145}px;width:${w*.16}px">Call 400</button><button class="knob" style="left:${a+(b-a)/6-w*.135}px;width:${w*.27}px">${arr}Raise to 1,200${arrR}</button>`:`<button class="knob" style="left:${w*.145}px;width:${w*.215}px">${arr}Call 400${arrR}</button>`}</div><div class="abs m" style="left:${x+a}px;top:${y+102}px;font-size:16px">Slide to raise</div>`}
+if(S=='fp')show(`${sw('h')}<div class="abs m" style="left:40px;top:40px">Buenos Aires</div>
+ <div class="abs say" style="left:50%;transform:translateX(-50%);top:104px">${face('mona',76,'#eadfd6',{z:430,dy:20})}Mona bets 400</div>
+ <div class="abs row" style="left:0;right:0;top:212px">${G.board.map(k=>C(k,96)).join('')}<div class="slot" style="width:96px;height:134px"></div></div>
+ <div class="abs m" style="left:0;right:0;text-align:center;top:366px;font-size:20px">Pot 1,165</div>
+ <div class="abs row" style="left:0;right:0;top:420px;gap:18px">${C('Ks',164)}${C('Qs',164)}</div>
+ <div class="abs m" style="left:800px;top:618px;font-size:20px">You have 3,180</div>${rail(97,706,1000,'call')}`)
+if(S=='top'){const P={jax:[597,140,'Jax','2,070'],lina:[262,196,'Lina','3,730',1],mona:[932,196,'Mona','3,645'],tomas:[150,410,'Tomas','2,130',1],bea:[1044,410,'Bea','2,080',1]}
+show(`${sw('t')}<div class="abs m" style="left:40px;top:40px">Buenos Aires</div>
+ <svg class="abs" style="left:0;top:0" width="1194" height="834"><ellipse cx="597" cy="376" rx="447" ry="236" fill="none" stroke="#dddcd7" stroke-width="2"/></svg>
+ ${Object.entries(P).map(([id,[x,y,n,s,o]])=>`<div class="abs" style="left:${x-70}px;top:${y-44}px;width:140px;text-align:center;line-height:1.25;"><span style="${o?'opacity:.42':''}">${face(id,88,id=='mona'?'#d5e6db':'#eceae6',{css:id=='mona'?'box-shadow:0 0 0 4px #fbfbfa,0 0 0 7px var(--g)':'box-shadow:0 0 0 8px #fbfbfa'})}</span><div style="margin-top:4px;font-weight:600;font-size:18px;${o?'color:#75777f':''}">${n}</div><div class="m">${o?'Folded':s}</div></div>`).join('')}
+ <div class="abs" style="left:775px;top:262px;font-size:26px;font-weight:650;color:var(--g)">400</div><div class="abs m" style="left:560px;top:246px;font-size:18px;width:74px;text-align:center">Checks</div>
+ <div class="abs row" style="left:0;right:0;top:304px;gap:10px">${G.board.map(k=>C(k,76)).join('')}<div class="slot" style="width:76px;height:106px"></div></div>
+ <div class="abs m" style="left:0;right:0;text-align:center;top:426px;font-size:20px">Pot 1,165</div>
+ <div class="abs row" style="left:0;right:0;top:518px;gap:10px"><div style="position:absolute;width:190px;height:20px;top:84px;background:#fbfbfa"></div>${C('Ks',84)}${C('Qs',84)}</div><div class="abs m" style="left:700px;top:586px;font-size:18px"><b style="color:#15161a;font-weight:600">You</b><br>3,180</div>${rail(97,706,1000,'raise')}`)}
+if(S=='end'){const H=(id,n,h,cs,w,c)=>`<div class="abs" style="left:97px;right:97px;top:${c}px;display:flex;align-items:center;gap:22px">${id=='you'?`<span class="face" style="width:72px;height:72px;background:var(--g);color:#fff;display:grid;place-items:center;font-size:20px;font-weight:650">You</span>`:face(id,72,'#eadfd6')}<div style="width:330px"><div style="font-size:30px;font-weight:600;letter-spacing:-.6px">${h}</div><div class="m">${n}</div></div><div style="display:flex;gap:12px;margin-left:auto">${cs.map(k=>C(k,w)).join('')}</div></div>`
+show(`<div class="abs" style="left:97px;top:84px;font-size:92px;font-weight:650;letter-spacing:-4px;line-height:1">You win 2,965</div>
+ ${H('you','You, king high',"Flush",['Ks','Qs','9s','7s','3s'],112,238)}<div class="abs" style="left:97px;right:97px;top:435px;height:1px;background:#e2e1dc"></div>
+ <div style="opacity:.72">${H('mona_lost','Mona','Three nines',['9h','9d','9s','Qh','7s'],80,474)}</div>
+ <div class="abs m" style="left:97px;top:716px;font-size:20px;line-height:1.35"><b style="color:#15161a;font-weight:600">You have 5,045</b><br>1st of 6</div>
+ <button class="rail" style="width:300px;left:797px;top:700px;background:var(--g);color:#fff;font-size:24px;font-weight:650;box-shadow:inset 0 1.500px 0 #ffffff55,0 9px 18px #0b7a4b59">Next hand</button>`)}
+if(S=='ph')show(`<div class="sw" style="right:20px;top:58px"><button class="on" style="padding:0 16px">Hand</button><button style="padding:0 16px">Table</button></div><div class="abs m" style="left:24px;top:72px">Buenos Aires</div>
+ <div class="abs say" style="left:0;right:0;justify-content:center;top:150px;font-size:34px;gap:14px">${face('mona',60,'#eadfd6',{z:430,dy:20})}Mona bets 400</div>
+ <div class="abs row" style="left:0;right:0;top:242px;gap:8px">${G.board.map(k=>C(k,62)).join('')}<div class="slot" style="width:62px;height:87px"></div></div>
+ <div class="abs m" style="left:0;right:0;text-align:center;top:344px;font-size:18px">Pot 1,165</div>
+ <div class="abs row" style="left:0;right:0;top:394px;gap:14px">${C('Ks',140)}${C('Qs',140)}</div><div class="abs m" style="left:0;right:0;text-align:center;top:606px;font-size:18px">You have 3,180</div>
+ <div class="rail" style="left:20px;top:692px;width:350px">${[...Array(13)].map((_,i)=>`<i class="tick" style="left:${230+i*8}px;top:${i%6?36:30}px;height:${i%6?16:28}px"></i>`).join('')}<span class="tl" style="left:232px;top:-32px">800</span><span class="tl" style="left:322px;top:-32px">All in</span><button style="left:6px;width:62px;font-size:19px">Fold</button><button class="knob" style="left:70px;width:148px;font-size:20px;gap:9px">${arr}Call 400${arrR}</button></div><div class="abs m" style="left:20px;right:20px;top:794px;font-size:15px;text-align:center">Slide, then press</div>`)
+if(S=='tour'){const pal={sky:['#e4efe8','#cfe3d6'],sun:'#fbfbfa',far:'#b5d3c1',mid:'#7fb397',near:'#0b5a38',acc:'#0b7a4b',acc2:'#0b7a4b',hi:'#f2f7f3',light:'#e4efe8',water:'#5f9f7d',roof:'#2f8a5f',sh:'#9cc4ad'}
+show(`<div class="abs" style="right:0;top:0;bottom:0;width:520px;overflow:hidden">${art('buenos-aires',pal,{par:'xMidYMax slice',attr:'style="width:100%;height:100%;display:block"',vb:'262 0 400 640',sx:590,sy:170,sr:50})}</div>
+ <div class="abs m" style="left:64px;top:44px;width:530px;display:flex;justify-content:space-between"><span>World Tour</span><span>$2,350</span></div>
+ <div class="abs" style="left:64px;top:92px;width:530px">${TOUR.map(t=>t.state=='next'?`<div style="padding:16px 0 20px;border-bottom:1px solid #e2e1dc"><div style="font-size:60px;font-weight:650;letter-spacing:-2.400px;line-height:1.1">Buenos Aires</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><span class="m" style="font-size:19px;line-height:1.4">Buy-in $1,000<br>First prize $4,500</span><button class="knobb" style="width:164px;height:60px;border-radius:30px;background:var(--g);color:#fff;font-size:22px;font-weight:650;box-shadow:inset 0 1.500px 0 #ffffff55,0 7px 14px #0b7a4b59">Play</button></div></div>`:`<div style="display:flex;justify-content:space-between;align-items:center;height:63px;border-bottom:1px solid #e2e1dc;font-size:25px;font-weight:550;letter-spacing:-.4px;color:${t.state=='won'?'#15161a':'#8d8f96'}">${t.city}${t.state=='won'?`<span class="m" style="font-size:18px;letter-spacing:0">${t.best}</span>`:`<span style="width:22px;height:22px;color:#a3a5ab">${lock}</span>`}</div>`).join('')}</div>`)}
+</script>
