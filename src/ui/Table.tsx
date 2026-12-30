@@ -277,7 +277,7 @@ export function Table(props: TableProps) {
         }}
       >
         {ended ? (
-          <HandEnd outcome={outcome} board={state.communityCards} people={people} />
+          <HandEnd outcome={outcome} board={state.communityCards} people={people} mine={me?.holeCards} />
         ) : (
           <Stage
             view={view}

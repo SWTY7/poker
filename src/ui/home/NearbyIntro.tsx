@@ -1,5 +1,5 @@
 import { Page } from '../parts'
-import { CHECKLIST, NEARBY_LINE, TRUST_NOTICE } from './nearby-copy'
+import { CHECKLIST, HOTSPOT_HELP, NEARBY_LINE, TRUST_NOTICE } from './nearby-copy'
 
 /** Before hosting or joining without internet: what has to be true, and who to trust. */
 export function NearbyIntro({ onHost, onJoin, onBack }: { onHost: () => void; onJoin: () => void; onBack: () => void }) {
@@ -25,6 +25,12 @@ export function NearbyIntro({ onHost, onJoin, onBack }: { onHost: () => void; on
           <li key={item}>{item}</li>
         ))}
       </ol>
+      <details className="log more">
+        <summary>Which phone’s hotspot?</summary>
+        {HOTSPOT_HELP.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </details>
       <p className="muted note">{TRUST_NOTICE}</p>
     </Page>
   )

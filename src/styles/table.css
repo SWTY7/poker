@@ -596,6 +596,14 @@
   flex: none;
   padding-top: 8px;
 }
+.end-mine {
+  --w: 120px;
+  --card-gap: 12px;
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  margin-top: 56px;
+}
 .end-rows {
   margin-top: 26px;
 }
@@ -1085,6 +1093,10 @@
     --card-gap: 8px;
     padding: 0;
   }
+  .end-mine {
+    --w: min(92px, 13dvh);
+    margin-top: 40px;
+  }
   .end-rows {
     margin-top: 8px;
   }
@@ -1334,6 +1346,10 @@
   .ring-hero .have-extras {
     display: none;
   }
+  .end-mine {
+    --w: 72px;
+    margin-top: 14px;
+  }
   .end {
     padding-top: 6px;
   }
@@ -1382,6 +1398,9 @@
   font-weight: 600;
   list-style: none;
   cursor: pointer;
+}
+.more p {
+  margin-top: 12px;
 }
 .more summary::-webkit-details-marker {
   display: none;

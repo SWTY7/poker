@@ -313,13 +313,13 @@ export function LeaveSheet({
         {!tournament && (
           <>
             <dt>{practice ? 'Started with' : 'Bought in for'}</dt>
-            <dd>{money(startingStack)}</dd>
+            <dd>{practice ? chips(startingStack) : money(startingStack)}</dd>
             <dt>Leaving with</dt>
-            <dd>{money(stack)}</dd>
+            <dd>{practice ? chips(stack) : money(stack)}</dd>
             {net !== null && (
               <>
                 <dt>Result</dt>
-                <dd className={net > 0 ? 'up' : undefined}>{signed(net)}</dd>
+                <dd className={net > 0 ? 'up' : undefined}>{practice ? signedChips(net) : signed(net)}</dd>
               </>
             )}
           </>

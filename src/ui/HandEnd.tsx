@@ -24,11 +24,14 @@ export function HandEnd({
   outcome,
   board,
   people,
+  mine = [],
 }: {
   outcome: HandOutcome
   board: PlayingCard[]
   /** Names that belong to people, who have no portrait. */
   people: Set<string>
+  /** Your own cards, shown when nobody had to show theirs. */
+  mine?: PlayingCard[]
 }) {
   return (
     <div className="end">
@@ -68,6 +71,12 @@ export function HandEnd({
             </li>
           ))}
         </ol>
+      )}
+      {outcome.rows.length === 0 && mine.length > 0 && (
+        <div className="end-mine">
+          <span className="muted">You held</span>
+          <CardRow cards={mine} label="Your cards" still />
+        </div>
       )}
     </div>
   )

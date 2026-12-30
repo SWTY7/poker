@@ -1,6 +1,5 @@
 import type { RoomInfo } from '../home/socket'
 import { loadNearbyRoom, nearbySupported } from '../home/p2p'
-import { NEARBY_LINE } from './home/nearby-copy'
 import { LinkRow, Page } from './parts'
 
 interface HomeGameProps {
@@ -49,7 +48,7 @@ export function HomeGame({ savedRoom, savedRoomStatus, onHost, onResume, onJoin,
       <LinkRow label="Join a game" note="With the host’s four-digit code" onClick={onJoin} />
       {canReopen && <LinkRow label="Host a new game" onClick={onHost} />}
       {nearbySaved && <LinkRow label="Reopen nearby table" note="Players scan a new code to reconnect" onClick={onResumeNearby} />}
-      {nearby && <LinkRow label="Play without internet" note={NEARBY_LINE.replace('Play without internet. ', '')} onClick={onNearby} />}
+      {nearby && <LinkRow label="Play without internet" note="With phones in the same room" onClick={onNearby} />}
     </Page>
   )
 }
