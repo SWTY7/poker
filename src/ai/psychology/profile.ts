@@ -1,3 +1,4 @@
+import type { Curiosity } from './habits'
 import type { ProspectParams } from './prospect'
 import { HUMAN_PROSPECT, RATIONAL_PROSPECT } from './prospect'
 import type { AccountingParams } from './accounting'
@@ -42,6 +43,8 @@ export interface PsychProfile {
    * studying drowns them out like the rest of it. Absent is none.
    */
   habits?: number
+  /** How badly those habits want to see the next card, where it is not the usual amount (habits.ts). */
+  curiosity?: Curiosity
 }
 
 const BASE = { confidence: 0.6, equitySamples: 250 }

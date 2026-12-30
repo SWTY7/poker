@@ -507,6 +507,7 @@ export class PsychBot implements Agent {
       pot,
       bigBlind,
       lossAversion: this.profile.prospect.lambda,
+      curiosity: this.profile.curiosity,
     }
     /** The same gamble, as a player with casual habits feels it (habits.ts). */
     const felt = (candidate: Candidate, added: number): Candidate => {

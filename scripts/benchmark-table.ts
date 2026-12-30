@@ -6,6 +6,7 @@ import { buildObservation } from '../src/ai/observation'
 import { OpponentModel, actionContext, showdownOf } from '../src/ai/psychology/opponent-model'
 import { CAST, PRO, randomizeProfile, type PsychProfile } from '../src/ai/psychology/profile'
 import { PsychBot, firstAnswer, type Fundamentals } from '../src/ai/psychology/psych-bot'
+import { profileAtStrength } from '../src/game/table-strength'
 import { planEvent } from '../src/game/tour'
 import { BlueprintSetBot } from '../src/gto/holdem/blueprint-set'
 import type { BlueprintFile } from '../src/gto/holdem/blueprint'
@@ -31,7 +32,8 @@ import { AbcPlayer, AlwaysCall, AlwaysRaise, SolvedPlayer, TagPlayer } from './t
  *   npm run benchmark:table -- --hero=new:sydney --field=old:sydney --heroes=3 --deals=final
  *
  * hero / field   abc, tag, call, raise (scripts), or new:X / old:X, where X is
- *                cast, pro or a World Tour city, `new` is the code in src/ and
+ *                cast, easy (the cast at an easy table), pro or a World
+ *                Tour city, `new` is the code in src/ and
  *                `old` the frozen copy in scripts/baseline-bot. Or solved:X, the
  *                solved strategies alone with no character: X is table (the
  *                table blueprint), book (preflop solves, then the table) or
@@ -42,7 +44,7 @@ import { AbcPlayer, AlwaysCall, AlwaysRaise, SolvedPlayer, TagPlayer } from './t
  *                to try a setting
  * table          another table blueprint file, to try one before shipping it
  * heroes         seats the hero side holds, 1 or 3 (default 1)
- * deals          tuning (default), final or final2: sets of deals that never overlap
+ * deals          tuning (default), final, final2 or final3: sets of deals that never overlap
  * stack          big blinds everyone starts each hand with (default 100)
  *
  * Six-handed, topped up before every hand. A session is 12
@@ -60,7 +62,7 @@ const STACK = 100 * BIG_BLIND
 /** The stacks everyone starts each hand with, in chips. */
 let stackSize = STACK
 const RESULTS = 'bench-results'
-const FIRST_SEED = { tuning: 10_000_000, final: 900_000_000, final2: 1_900_000_000 }
+const FIRST_SEED = { tuning: 10_000_000, final: 900_000_000, final2: 1_900_000_000, final3: 2_900_000_000 }
 
 /** Counts for one side of the table, summed over its seats. */
 const STATS = ['hands', 'vpip', 'pfr', 'threeBet', 'threeBetChance', 'faced', 'folded', 'sawFlop', 'showdown', 'decisions', 'ms', 'maxMs', 'over150'] as const
@@ -133,6 +135,10 @@ function makers(kind: string, count: number, rng: Rng, solved: Solved): Maker[] 
     profiles = Array.from({ length: SEATS }, () => (old ? oldRandomize(OLD_PRO, rng) : randomizeProfile(PRO, rng)))
   } else if (table === 'cast') {
     profiles = (old ? OLD_CAST : CAST).map((p) => (old ? oldRandomize(p, rng) : randomizeProfile(p, rng)))
+    shuffle(profiles, rng)
+  } else if (table === 'easy') {
+    if (old) throw new Error('The old bots are frozen')
+    profiles = CAST.map((p) => profileAtStrength(randomizeProfile(p, rng), 'easy'))
     shuffle(profiles, rng)
   } else {
     profiles = old ? baselineEvent(table, rng) : planEvent(table, rng).map((seat) => seat.profile)
@@ -277,7 +283,7 @@ export default async function main(args: string[]): Promise<void> {
   const jobs = Number(options.jobs ?? 4)
   if (options.stack) stackSize = Number(options.stack) * BIG_BLIND
   const firstSeed = FIRST_SEED[deals as keyof typeof FIRST_SEED]
-  if (!firstSeed) throw new Error('--deals is tuning, final or final2')
+  if (!firstSeed) throw new Error(`--deals is ${Object.keys(FIRST_SEED).join(', ')}`)
 
   mkdirSync(RESULTS, { recursive: true })
   const file = `${RESULTS}/${[label, hero, 'vs', field, `x${heroes}`, options.stack && `${options.stack}bb`, options.table && basename(options.table, '.json'), deals].filter(Boolean).join('-').replaceAll(':', '_')}.jsonl`

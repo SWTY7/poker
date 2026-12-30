@@ -17,7 +17,14 @@ import { HUMAN_PROSPECT } from './prospect'
  */
 
 /** Share of the price of staying in that does not feel like spending. */
-const CURIOSITY = { preflop: 0.4, postflop: 0.25 }
+export interface Curiosity {
+  preflop: number
+  postflop: number
+}
+/** Most people's. */
+const CURIOSITY: Curiosity = { preflop: 0.4, postflop: 0.25 }
+/** People who came to see cards, not to fold: Lisbon, and an easy table. */
+export const KEEN: Curiosity = { preflop: 0.75, postflop: 0.6 }
 /** Preflop the feeling stops here: three big blinds is "a look", twenty is not. */
 const LOOK_BIG_BLINDS = 3
 /** Share of the chips put in beyond a call that feels lost already, to an average person. */
@@ -34,16 +41,18 @@ export interface HabitSpot {
   bigBlind: number
   /** The player's loss aversion (prospect.ts's lambda); 1 feels no losses extra. */
   lossAversion: number
+  /** How curious the player is; most people's `CURIOSITY` if left out. */
+  curiosity?: Curiosity
 }
 
 /** Chips `type`, putting in `added`, feels better (or worse) than it is. */
 export function habitBonus(habits: number, type: ActionType, added: number, spot: HabitSpot): number {
   if (habits <= 0 || type === 'fold' || type === 'check') return 0
-  const { preflop, toCall, pot, bigBlind, lossAversion } = spot
+  const { preflop, toCall, pot, bigBlind, lossAversion, curiosity: share = CURIOSITY } = spot
   const potBefore = pot - toCall
   const curiosity = preflop
-    ? CURIOSITY.preflop * Math.min(toCall, LOOK_BIG_BLINDS * bigBlind)
-    : CURIOSITY.postflop * Math.min(toCall, potBefore)
+    ? share.preflop * Math.min(toCall, LOOK_BIG_BLINDS * bigBlind)
+    : share.postflop * Math.min(toCall, potBefore)
   const fear = preflop ? 0 : FEAR * Math.max(0, toCall - potBefore)
   const nerves = Math.max(0, (lossAversion - 1) / (HUMAN_PROSPECT.lambda - 1))
   const timidity = nerves * (preflop ? TIMIDITY.preflop : TIMIDITY.postflop) * Math.max(0, added - toCall)

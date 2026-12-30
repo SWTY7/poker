@@ -5,6 +5,7 @@ import type { AIObservation } from '../../../src/ai/observation'
 import { PsychBot, type Fundamentals } from '../../../src/ai/psychology/psych-bot'
 import { OpponentModel, type ShowdownRecord } from '../../../src/ai/psychology/opponent-model'
 import { AVERAGE_HUMAN, CAST, LOSS_AVERSE, RATIONAL, type PsychProfile } from '../../../src/ai/psychology/profile'
+import { KEEN } from '../../../src/ai/psychology/habits'
 import { HUMAN_TILT } from '../../../src/ai/psychology/tilt'
 import { committedPot, streetBetTotal, totalPot } from '../../../src/poker/pot'
 import { createRng } from '../../../src/utils/random'
@@ -52,6 +53,14 @@ function continueRate(bot: PsychBot, observation: AIObservation, trials = 60): n
   }
   return continued / trials
 }
+
+describe('a keen room', () => {
+  it('pays to see more than the same characters with the usual habits', () => {
+    const rate = (profile: PsychProfile) => continueRate(new PsychBot(profile, 1000, createRng(5)), riverSpot(1000), 100)
+    const usual = rate({ ...AVERAGE_HUMAN, habits: 1 })
+    expect(rate({ ...AVERAGE_HUMAN, habits: 1, curiosity: KEEN })).toBeGreaterThan(usual + 0.1)
+  })
+})
 
 describe('calling for less than the bet', () => {
   /** A short big blind facing an all in; what the shover has beyond nine blinds can't be won or lost. */
