@@ -91,9 +91,10 @@ Numbers and method: `docs/combined-bot.md`, "A full table". Choices waiting for 
 - [x] Strength by city: discipline as a share of the way to full, casual habits early, both tested
 - [x] Sample hands read; absurd shoves fixed
 - [x] Bets over the pot after the flop now have a solved answer (found because the first final measurement missed its duplicate target)
-- [ ] Second final measurement on fresh deals
+- [x] Second final measurement on fresh deals: *ABC* −6.8 ± 1.6 bb/100 in the last three cities (old bots +33.6 ± 5.6); new against old Sydney +24.1 ± 3.6
+- [ ] Open: Lisbon came out harder than Prague for *ABC*; reads of an opponent only adjust the solve heads-up
 - [ ] sunwoo reviews the PR and the proposed decisions
-- [ ] Not started: more training for the table blueprint; a better heads-up blueprint (the vector CFR+ result in the RSI section), which needs its own PR
+- [ ] Not started: a better heads-up blueprint (the vector CFR+ result in the RSI section), which needs its own PR
 
 ## To do
 - [ ] Table UI fixes from sunwoo's phone screenshots (2026-10-05, uncommitted on `claude/remove-timing`). Files: `src/ui/HeroZone.tsx`, `Table.tsx`, `TableHud.tsx`, `street-action.ts`, `src/styles/layout-round.css`, `table.css`, `themes.css`, `tokens.css`. Checked at 375x667, 390x844 and 430x932.

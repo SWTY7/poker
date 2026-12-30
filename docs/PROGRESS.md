@@ -227,7 +227,8 @@ model does, and what the characters vary:
   heads-up blueprints (`firstAnswer`). Wherever one has an answer, the bot blends the solve's mixed
   strategy with its own valuation, KL-regularized ("piKL"). How much it trusts the solve is the character's `discipline`, which tilt wears
   down. `PRO` (discipline 0.85) plays near the solve; the recreational characters (0.1–0.15) mostly play
-  instinct. Measured heads-up with `npm run benchmark:pro` and six-handed with `npm run benchmark:table`. A calibrated read on
+  instinct. Measured heads-up with `npm run benchmark:pro` and six-handed with `npm run benchmark:table` (2026-12-30: a
+  careful script loses 6.8 ± 1.6 bb/100 in the last three World Tour cities; it won 33.6 ± 5.6 against the bots before). A calibrated read on
   the heads-up opponent adjusts the solve's mix directly first (`exploits.ts`): call a bluffer down
   lighter, bluff an over-folder more, stop bluffing a calling station.
 - **Strength by city** (`game/tour.ts`): every seat's `discipline` moves a share of the way to 1, from
@@ -389,7 +390,7 @@ the only check that parses the CSS.
 
 ## Verification, as of this writing
 
-593 tests as of the last full run (2026-09-29); `npx vitest run`, `npx tsc -b` and `npx oxlint` are all clean. Re-run
+988 tests as of the last full run (2026-12-30); `npx vitest run`, `npx tsc -b` and `npx oxlint` are all clean. Re-run
 them rather than trust this number — it moves.
 
 **Use `npx tsc -b`, not `npx tsc --noEmit -p .`**: `tsconfig.json` only lists project references, so

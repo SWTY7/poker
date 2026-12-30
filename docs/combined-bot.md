@@ -337,3 +337,47 @@ A third set of deals (`--deals=final2`), never used before, bots frozen. One ses
 - Three new against three old bots, duplicate: Sydney 300 sessions, cast 100, PRO 100.
 - The tight-aggressive, always-call and always-raise scripts against new and old cast, PRO and Sydney: 40 each.
 - *ABC* against the old bots in every city, cast and PRO: 100 each.
+
+### Second final measurement: results
+
+Everything planned was run and nothing was retuned afterwards. bb/100, ± one standard error.
+
+| *ABC* script in | against the old bots | against the new bots | new bots play (VPIP / PFR) |
+|---|---|---|---|
+| Lisbon | +10.8 ± 6.2 | +19.4 ± 7.7 | 41% / 7% |
+| Prague | +32.8 ± 7.0 | +57.0 ± 9.1 | 40% / 6% |
+| Cape Town | +20.1 ± 8.8 | +39.5 ± 11.4 | 45% / 9% |
+| Buenos Aires | +27.8 ± 9.2 | +38.8 ± 8.5 | 40% / 10% |
+| Macau | +31.9 ± 11.3 | +8.3 ± 6.4 | 33% / 11% |
+| Monte Carlo | +36.5 ± 9.9 | +0.4 ± 4.9 | 29% / 13% |
+| Singapore | +36.7 ± 10.1 | −13.5 ± 3.6 | 28% / 15% |
+| Las Vegas | +23.3 ± 9.3 | −4.3 ± 2.7 | 26% / 16% |
+| Sydney | +40.7 ± 9.6 | −6.0 ± 2.4 | 25% / 16% |
+| **the last three together** | **+33.6 ± 5.6** | **−6.8 ± 1.6** | |
+| plain cast | +37.7 ± 9.6 | +9.3 ± 8.1 | 30% / 13% |
+| PRO | +32.1 ± 10.0 | −15.5 ± 5.7 | 28% / 15% |
+
+| new against old, three seats each | bb/100 |
+|---|---|
+| Sydney | +24.1 ± 3.6 |
+| PRO | +17.9 ± 7.5 |
+| cast | +12.1 ± 5.5 |
+
+| script | old cast | new cast | old PRO | new PRO | old Sydney | new Sydney |
+|---|---|---|---|---|---|---|
+| tight-aggressive | +29 ± 19 | +18 ± 16 | +61 ± 23 | −2 ± 10 | +86 ± 19 | −6 ± 12 |
+| always call | −890 ± 82 | −641 ± 71 | −1826 ± 114 | −835 ± 82 | −1845 ± 106 | −579 ± 64 |
+| always raise | −1257 ± 119 | −998 ± 142 | −2032 ± 130 | −629 ± 120 | −1737 ± 127 | −337 ± 106 |
+
+What it says, and what it doesn't:
+
+- The late cities beat a careful player, and the new bots beat the old ones clearly.
+- **The climb is not strictly steady.** *ABC* wins less in Lisbon than in Prague (on tuning deals the two were
+  close: +68 ± 12 and +78 ± 13), and the last three cities can't be told apart. Las Vegas alone is 1.6 standard
+  errors below zero, not two.
+- **The new bots punish wild play less.** Someone who calls or raises every hand still loses very fast, but the
+  old PRO and Sydney bots took two to five times as much. The solve doesn't chase such players, and reads of an
+  opponent adjust it only heads-up.
+- A decision took 9 ms on average with the benchmark running on every core. 79 of 1.7 million were over
+  150 ms, the slowest 0.49 s; the old bots did the same (slowest 0.53 s).
+- *ABC* is a script. How hard the cities feel to a person is not measured.
