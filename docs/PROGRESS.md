@@ -222,14 +222,19 @@ model does, and what the characters vary:
   - Randomized per table: which archetype (`profile.ts`'s `CAST`) sits where, and each instance's own
     level-k depth, confidence and discipline (`randomizeProfile`).
 - **Combined with the solved strategy** (`docs/combined-bot.md`): once the trained CFR strategies download,
-  every bot gets them (`useFundamentals`): the multiway preflop book first, then the heads-up blueprints
-  (`firstAnswer`). Wherever one has an answer (before the flop with three or more dealt in, or any street
-  heads-up at a trained depth), the bot blends the solve's mixed strategy with its own valuation,
-  KL-regularized ("piKL"). How much it trusts the solve is the character's `discipline`, which tilt wears
+  every bot gets them (`useFundamentals`): the table blueprint first with three or more dealt in
+  (every street, limps and odd raises included; the older preflop trees only fill its gaps), then the
+  heads-up blueprints (`firstAnswer`). Wherever one has an answer, the bot blends the solve's mixed
+  strategy with its own valuation, KL-regularized ("piKL"). How much it trusts the solve is the character's `discipline`, which tilt wears
   down. `PRO` (discipline 0.85) plays near the solve; the recreational characters (0.1–0.15) mostly play
-  instinct. Multiway after the flop, or at an untrained depth, it's pure instinct. Measured heads-up with `npm run benchmark:pro`. A calibrated read on
+  instinct. Measured heads-up with `npm run benchmark:pro` and six-handed with `npm run benchmark:table` (2026-12-30: a
+  careful script loses 6.8 ± 1.6 bb/100 in the last three World Tour cities; it won 33.6 ± 5.6 against the bots before). A calibrated read on
   the heads-up opponent adjusts the solve's mix directly first (`exploits.ts`): call a bluffer down
   lighter, bluff an over-folder more, stop bluffing a calling station.
+- **Strength by city** (`game/tour.ts`): every seat's `discipline` moves a share of the way to 1, from
+  nothing in Lisbon to nearly all of it in Sydney, and casual `habits` (`psychology/habits.ts`: seeing cards
+  too cheaply, dread of raising and of overbets) fade from full to none. Characters stay in the same order.
+  Numbers in `docs/combined-bot.md`, "A full table".
 - **Not seated any more:** `heuristic-bot.ts` (pot odds and three thresholds) stays as the cheap engine
   test driver and the benchmark floor. The old personality-dial bot was deleted, since a `PsychBot` with
   the right profile covers everything it did.
@@ -294,6 +299,10 @@ oracle to check against.
   about 1 MB). It reproduces the exact heads-up push/fold solution when given that game, and a sampled best
   response measures it at ≤ 0.02–0.19 bb/hand from equilibrium where that's affordable to check
   (`docs/multiway-preflop.md`).
+- `holdem/table-abstraction.ts` / `table-trainer.ts` / `table-blueprint.ts`: the whole hand for three to six
+  players, over a coarse summary of the situation, by external-sampling MCCFR (`npm run train:table`, 40
+  minutes on four cores, one 0.9 MB file `table.json`). No distance from equilibrium is claimed, only
+  measured results at the table.
 - `holdem/buckets.ts`: real, card-removal-correct, run-out-sampled percentile hand strength per board,
   cached per canonical board.
 - `holdem/isomorphism.ts`: lossless suit-symmetry board reduction (22,100 flops → 1,755 canonical ones).
@@ -303,6 +312,73 @@ oracle to check against.
 - `holdem/pushfold.ts` / `pushfold-solver.ts`: heads-up push/fold solved exactly (338 information sets,
   real cards, checked against published charts) — the one corner of hold'em small enough to solve without
   any abstraction at all.
+- RSI experiment, Phase 1 (toy games only, 2026-10-22; protocol `docs/decisions/2026-10-22-rsi-protocol.md`,
+  plan `plans/rsi-solver.md`, ledger `rsi/ledger.jsonl`). `trainMccfr` takes an optional `UpdateRule`
+  (`src/gto/variants/`); the default is bit-identical (golden files). Three rounds of four Claude-written
+  candidates were scored by exact exploitability on Kuhn and Leduc, plus a held-out Liar's Dice game.
+  Round 1 promoted `candidates/b-discount.ts` (CFR+ floor, strategy sum scaled by (t/(t+1))^1.5 and regrets
+  by t^3/(t^3+1) each iteration): fresh 10-seed retest geomean ratio 0.8877 vs the default (about 11% lower
+  exploitability; Leduc at 100 iterations was 4.8% worse). Rounds 2 and 3 found nothing better (best 0.9225),
+  so the stop rule ended the run. This is a DCFR-style variant, not a new algorithm; it says nothing about
+  hold'em and is **not wired into any shipped blueprint**. Caveats: `MccfrResult.weight` would be discounted
+  under this rule, and `afterIteration` walks every node each iteration (fine on toys, costly at hold'em
+  scale). Phase 2+ needs a new accepted record. Drift check: oracle rerun matches
+  `rsi/baselines/oracle-baseline.json` exactly (2026-10-22).
+- RSI Phase 2 (hold'em transfer test, 2026-10-23; record `docs/decisions/2026-10-23-rsi-phase2.md`, accepted).
+  The Phase 1 rule, in lazy form (`src/gto/variants/lazy-discount.ts`, equal to the eager rule to ~1e-14 on
+  Kuhn and Leduc), trained a 20 bb blueprint (200k iterations, 8 buckets, same settings as the shipped
+  trainer) against the default rule, then played 12,000 duplicate pairs (`scripts/rsi-h2h.ts`). First stage
+  +14.2 +/- 4.8 bb/100 (lower bound 6.3); fresh retest +13.2 +/- 4.8 (lower bound 5.4): both pass the locked
+  rule (>= 10 bb/100 and bound above 0). Not in the record, added as a robustness check: training seeds 2
+  and 3 gave +12.9 and +17.7 bb/100, so the lead is not one lucky training run. 10 bb push/fold agreement did
+  not drop (strict 0.402 -> 0.420, lenient 0.888 -> 0.876, limit 0.02). Limits: one stack depth, one
+  abstraction, head-to-head against the default blueprint only (not tested against PsychBot or
+  HeuristicBot), 200k iterations (the shipped files use 400k; the gain may shrink with more training).
+  **Nothing is shipped**: retraining and replacing `blueprint-*.json` is a separate PR and your decision.
+- RSI round 4 (2026-10-23, record `docs/decisions/2026-10-23-rsi-round4.md`): one extra search round of four
+  literature-based candidates against b-discount (smoothed predictive CFR+, time-varying discount schedules,
+  mixed per-node/global clocks, a decaying boost on positive regret). No promotion: best select geomean
+  0.9272 (`candidates/r4d.ts`, 5/6 cells better), the others 0.96-1.01. Every idea helped the long runs
+  (Kuhn 10k, Leduc 1k/5k) and hurt a short one (usually Kuhn 1k). Round 2's per-node Kuhn gains did not
+  reproduce on round 4's seeds, so per-cell results at 10 seeds swing by about +/-0.1. b-discount stays.
+- RSI rounds 5 and 6 (2026-10-23, record `docs/decisions/2026-10-23-rsi-rounds5plus.md`): eight more
+  candidates built on the round 4 near-misses. No promotion, so the stop rule (two rounds in a row) ended the
+  search; b-discount stays the champion. Closest: `candidates/r6c.ts` (squared regret matching, linear
+  averaging, an early negative-regret discount) reached geomean 0.8882 with Kuhn 10k at 0.70 and Leduc 5k at
+  0.76, but Kuhn 100 was 1.14, over the locked 1.10 cap; `r6a.ts` 0.9121 and `r6b.ts` 0.9174 passed the cap
+  but missed 0.90. A round 5 diagnosis: the 100-iteration cells sit at a sampling-noise floor this rule
+  interface cannot lower, so every gain came from long runs. Untested lead for later: r6c's long-run gains
+  may matter more at hold'em's 200k-400k iterations than the short toy cells suggest; testing it there needs
+  a new record, because it did not pass the toy gate.
+- r6c in hold'em (2026-10-23, record `docs/decisions/2026-10-23-rsi-r6c-holdem.md`): trained at 20 bb, 200k
+  iterations, same settings and seed as the b-discount blueprint. Head-to-head against b-discount: +22.4 +/-
+  4.2 bb/100 (lower bound 15.5), fresh retest +15.9 +/- 4.2 (lower bound 9.0): passes the Phase 2 rule.
+  Training seeds 2 and 3: +17.5 and +22.2. Against the default-rule blueprint (seed 20260919, context only,
+  not logged): +39.7 +/- 4.4. 10 bb push/fold vs b-discount's file: strict agreement 0.420 -> 0.491, lenient
+  0.876 -> 0.858 (drop 0.018, just inside the 0.02 limit). Caveats: r6c failed the toy gate (Kuhn at 100
+  iterations 1.14) and that stays recorded; its eager per-iteration sweep made training about 4x slower
+  (881 s vs 215 s at 200k); not tested at 400k, other depths, or against PsychBot/HeuristicBot.
+  **Nothing is shipped.**
+- LBR and vector CFR+ (2026-10-23, record `docs/decisions/2026-10-23-rsi-lbr-vector-cfr.md`).
+  `rsi/oracle/lbr.ts` (local best response; exploiter calls preflop, best one-step action postflop against a
+  Bayes-updated range) turned out too weak to bound exploitability: it loses to every trained blueprint
+  (20k deals, seed 7: default -13.6, b-discount -31.2, r6c -39.1, vector CFR+ -46.4 bb/100, each +/- about
+  4.3; uniform blueprint +179). It still ranks them the same way the head-to-heads do, so it is used as a
+  fixed benchmark opponent, not as an exploitability number. `src/gto/holdem/vector-cfr.ts`: full-width CFR+
+  with public chance sampling (one 5-card board per iteration, all 1326 hands per player, exact card
+  removal); keys, tree and payoffs match the abstract game (tests). At 900 s / 20 bb it ran 830 boards and
+  beat r6c by +7.7 +/- 3.8 bb/100 (lower bound 1.5): **fails** the locked 10 bb/100 margin, so no retest. It
+  passed the LBR gate (-46.4 vs r6c -39.1). Not run: longer budgets (it was still improving per board,
+  unverified) and the card-abstraction step, which needs its own record.
+- Longer vector CFR+ budget and finer buckets (2026-10-23, record
+  `docs/decisions/2026-10-23-rsi-vcfr-budget-and-buckets.md`; budgets in iterations because runs shared the
+  CPU). (A) 3,320 iterations at 8 buckets (3,747 s wall): +17.6 +/- 3.6 bb/100 against r6c (lower bound
+  11.7), fresh retest +13.9 +/- 3.6 (lower bound 8.0): **passes**. It also beat its own 830-iteration
+  version by +9.5 +/- 3.3. Caveat: it had about 4x r6c's training time; r6c was not retrained with 4x the
+  iterations, so this does not show the trainer is better at equal compute. (B) 16 and 32 buckets at 830
+  iterations: +8.7 and +7.7 bb/100 against r6c, both **fail** the 10 margin. Against the 8-bucket vector
+  blueprint: +4.0 (not significant) and +8.6 (lower bound 2.8). Files grow to 1.55 MB and 2.95 MB at 20 bb.
+  **Nothing is shipped.**
 
 ## Deploying
 
@@ -314,7 +390,7 @@ the only check that parses the CSS.
 
 ## Verification, as of this writing
 
-593 tests as of the last full run (2026-09-29); `npx vitest run`, `npx tsc -b` and `npx oxlint` are all clean. Re-run
+988 tests as of the last full run (2026-12-30); `npx vitest run`, `npx tsc -b` and `npx oxlint` are all clean. Re-run
 them rather than trust this number — it moves.
 
 **Use `npx tsc -b`, not `npx tsc --noEmit -p .`**: `tsconfig.json` only lists project references, so
@@ -325,8 +401,7 @@ claims made with it were hollow, though the code passed `tsc -b` once checked). 
 ## Deliberately not built
 
 - Omaha or other variants.
-- A multiway (3+ player) CFR solve *after the flop*. Preflop is solved (above), where the distance from
-  equilibrium can be measured; the full multiway game can't be, which is why `abstract-holdem.ts` stops at
-  heads-up.
+- A multiway (3+ player) solve with a *measured distance from equilibrium* after the flop. The table
+  blueprint covers those spots, judged by results at the table instead.
 - A UI toggle or settings screen for anything AI-related — there isn't one, by design; the bot mix is
   always on, always randomized, nothing to configure.

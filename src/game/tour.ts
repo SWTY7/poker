@@ -35,21 +35,28 @@ export interface City {
   structure: TournamentStructure['id']
   /** The rivals who sit here, by id (four; the sixth seat is a walk-in). */
   rivals: string[]
-  /** Added to every seat's discipline, and to its reasoning depth. */
+  /**
+   * How far every seat here moves from its own discipline toward full (0..1).
+   * A share rather than an amount, so a gambler and a professional both get
+   * better in a hard city and stay in the same order.
+   */
   discipline: number
+  /** How casually the room plays, 1 a friendly game and 0 none of it (ai/psychology/habits.ts). */
+  habits: number
+  /** Added to every seat's reasoning depth. */
   level: number
 }
 
 export const CITIES: readonly City[] = [
-  { id: 'lisbon', city: 'Lisbon', room: 'Tagus Card Room', country: 'Portugal', buyIn: 100, overlay: 1.6, structure: 'sit-and-go', rivals: ['pia', 'tomas', 'hal', 'wes'], discipline: 0, level: 0 },
-  { id: 'prague', city: 'Prague', room: 'Golden Lantern Club', country: 'Czechia', buyIn: 250, overlay: 1.55, structure: 'sit-and-go', rivals: ['lina', 'hal', 'pia', 'eli'], discipline: 0.05, level: 0 },
-  { id: 'cape-town', city: 'Cape Town', room: 'Table Mountain Salon', country: 'South Africa', buyIn: 500, overlay: 1.5, structure: 'standard', rivals: ['jax', 'mona', 'eli', 'wes'], discipline: 0.1, level: 0 },
-  { id: 'buenos-aires', city: 'Buenos Aires', room: 'Salón Pampa', country: 'Argentina', buyIn: 1_000, overlay: 1.5, structure: 'standard', rivals: ['lina', 'jax', 'mona', 'tomas'], discipline: 0.15, level: 0 },
-  { id: 'macau', city: 'Macau', room: 'Jade Pearl Room', country: 'China', buyIn: 2_000, overlay: 1.45, structure: 'standard', rivals: ['rosa', 'gus', 'jax', 'eli'], discipline: 0.2, level: 1 },
-  { id: 'monte-carlo', city: 'Monte Carlo', room: 'Salle Mirage', country: 'Monaco', buyIn: 3_500, overlay: 1.4, structure: 'deep', rivals: ['gus', 'mona', 'lina', 'otto'], discipline: 0.25, level: 1 },
-  { id: 'singapore', city: 'Singapore', room: 'Merlion Gold Lounge', country: 'Singapore', buyIn: 5_000, overlay: 1.4, structure: 'deep', rivals: ['rosa', 'gus', 'otto', 'jax'], discipline: 0.3, level: 1 },
-  { id: 'las-vegas', city: 'Las Vegas', room: 'Desert Crown Casino', country: 'United States', buyIn: 7_500, overlay: 1.35, structure: 'deep', rivals: ['nadia', 'rosa', 'gus', 'mona'], discipline: 0.35, level: 2 },
-  { id: 'sydney', city: 'Sydney', room: 'Harbour Lights Room', country: 'Australia', buyIn: 10_000, overlay: 1.35, structure: 'deep', rivals: ['nadia', 'otto', 'rosa', 'gus'], discipline: 0.4, level: 2 },
+  { id: 'lisbon', city: 'Lisbon', room: 'Tagus Card Room', country: 'Portugal', buyIn: 100, overlay: 1.6, structure: 'sit-and-go', rivals: ['pia', 'tomas', 'hal', 'wes'], discipline: 0, habits: 1, level: 0 },
+  { id: 'prague', city: 'Prague', room: 'Golden Lantern Club', country: 'Czechia', buyIn: 250, overlay: 1.55, structure: 'sit-and-go', rivals: ['lina', 'hal', 'pia', 'eli'], discipline: 0.12, habits: 0.92, level: 0 },
+  { id: 'cape-town', city: 'Cape Town', room: 'Table Mountain Salon', country: 'South Africa', buyIn: 500, overlay: 1.5, structure: 'standard', rivals: ['jax', 'mona', 'eli', 'wes'], discipline: 0.25, habits: 0.84, level: 0 },
+  { id: 'buenos-aires', city: 'Buenos Aires', room: 'Salón Pampa', country: 'Argentina', buyIn: 1_000, overlay: 1.5, structure: 'standard', rivals: ['lina', 'jax', 'mona', 'tomas'], discipline: 0.4, habits: 0.74, level: 0 },
+  { id: 'macau', city: 'Macau', room: 'Jade Pearl Room', country: 'China', buyIn: 2_000, overlay: 1.45, structure: 'standard', rivals: ['rosa', 'gus', 'jax', 'eli'], discipline: 0.55, habits: 0.62, level: 0 },
+  { id: 'monte-carlo', city: 'Monte Carlo', room: 'Salle Mirage', country: 'Monaco', buyIn: 3_500, overlay: 1.4, structure: 'deep', rivals: ['gus', 'mona', 'lina', 'otto'], discipline: 0.7, habits: 0.5, level: 0 },
+  { id: 'singapore', city: 'Singapore', room: 'Merlion Gold Lounge', country: 'Singapore', buyIn: 5_000, overlay: 1.4, structure: 'deep', rivals: ['rosa', 'gus', 'otto', 'jax'], discipline: 0.8, habits: 0.35, level: 1 },
+  { id: 'las-vegas', city: 'Las Vegas', room: 'Desert Crown Casino', country: 'United States', buyIn: 7_500, overlay: 1.35, structure: 'deep', rivals: ['nadia', 'rosa', 'gus', 'mona'], discipline: 0.9, habits: 0.2, level: 2 },
+  { id: 'sydney', city: 'Sydney', room: 'Harbour Lights Room', country: 'Australia', buyIn: 10_000, overlay: 1.35, structure: 'deep', rivals: ['nadia', 'otto', 'rosa', 'gus'], discipline: 0.96, habits: 0, level: 2 },
 ]
 
 export function cityById(id: string): City | undefined {
@@ -243,7 +250,8 @@ export function tourStatus(data: TourData, bankroll: number): CityStatus[] {
 function boosted(profile: PsychProfile, city: City): PsychProfile {
   return {
     ...profile,
-    discipline: Math.min(profile.discipline + city.discipline, 1),
+    discipline: profile.discipline + (1 - profile.discipline) * city.discipline,
+    habits: city.habits,
     level: profile.level + city.level,
   }
 }

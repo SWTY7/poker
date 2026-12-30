@@ -1,0 +1,38 @@
+{
+  "note": "Read by scripts/rsi-guard.ts via `git show <pinnedRef>:rsi/harness/frozen-paths.json`, never from the working tree. `allow` is the whole editable surface: anything else changed versus the pinned ref is an offender. `frozen` and `exempt` only drive the explanation message. `allowByTrack` adds paths for a track passed as --track=<T>. `appendOnly` paths may change only by gaining lines.",
+  "allow": ["src/gto/variants/candidates/**", "rsi/config/*.json", "tests/rsi-variants/**"],
+  "allowByTrack": {
+    "T4": ["src/gto/holdem/buckets.ts", "src/gto/holdem/abstract-holdem.ts"]
+  },
+  "appendOnly": ["rsi/ledger.jsonl"],
+  "frozen": [
+    "rsi/harness/**",
+    "rsi/oracle/**",
+    "rsi/heldout/**",
+    "rsi/baselines/**",
+    "scripts/rsi-*.ts",
+    "scripts/compare-blueprints.ts",
+    "scripts/benchmark-pro.ts",
+    "scripts/personality-lab.ts",
+    "scripts/check.sh",
+    "scripts/run.mjs",
+    "package.json",
+    "vite.config.ts",
+    ".claude/**",
+    "src/gto/cfr.ts",
+    "src/gto/game.ts",
+    "src/gto/mccfr.ts",
+    "src/gto/exploitability.ts",
+    "src/gto/kuhn.ts",
+    "src/gto/leduc.ts",
+    "src/gto/variants/types.ts",
+    "src/gto/variants/default.ts",
+    "src/gto/variants/reference/**",
+    "src/gto/holdem/blueprint.ts",
+    "src/gto/holdem/pushfold-solver.ts",
+    "src/math/**",
+    "src/utils/random.ts",
+    "tests/**"
+  ],
+  "exempt": ["tests/rsi-variants/**"]
+}

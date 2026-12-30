@@ -68,6 +68,34 @@ Decisions (sunwoo): Career = Cash game + World Tour. The Local/Regional/National
 - [ ] c1  - [ ] c2  - [ ] c3
 Gate: `bash scripts/check.sh` on each lane branch; reviewers say ready.
 
+## RSI experiment on the GTO layer (2026-10-22; Phase 0 and 1 approved and run, Phase 2+ NOT approved; full plan `plans/rsi-solver.md`)
+Frozen harness, ladder of scorers (oracle, proxy, head-to-head), pre-registered promotion rule. No run before the protocol decision record is committed.
+- [x] 0a timing and noise  - [x] 0b harness skeleton + guard  - [x] 0c variant plugin + bit-identical test  - [x] 0d oracle rung + baselines  - [x] 0e protocol decision record (section 2 accepted and locked; section 3 still proposed)
+- [x] 1a held-out game, 1c scorer  - [x] 1b/1c rounds 1-3: round 1 promoted `b-discount` (select 0.8399, held-out 0.7228, retest 0.8877); rounds 2 and 3 no promotion (best 0.9225), stop rule hit  - [x] 1d fresh review (ready; drift check gap closed by oracle rerun)  - [x] result in docs/PROGRESS.md; toy games only, says nothing about hold'em
+- [x] Phase 2 transfer test (record 2026-10-23): passed, +13.2 bb/100 on retest, 3/3 training seeds positive; not shipped  - [x] round 4 extra search (record 2026-10-23): no promotion, best 0.9272  - [x] rounds 5-6 (record 2026-10-23): no promotion, stop rule hit; closest r6c 0.8882 but Kuhn 100 over cap  - [x] r6c hold'em test: +15.9 bb/100 retest vs b-discount, 3/3 seeds positive; not shipped  - [ ] knob search on hold'em (needs its own record)
+
+### LBR + vector CFR+ (record docs/decisions/2026-10-23-rsi-lbr-vector-cfr.md)
+Graph (no file passes between lbr and vcfr, so they run in parallel worktrees):
+- node lbr (sonnet, worker): job LBR estimator over the abstract game; input BlueprintFile; output rsi/oracle/lbr.ts, scripts/rsi-lbr.ts, tests/rsi/lbr.test.ts; check unit tests + uniform-vs-shipped sanity; scope those files only.
+- node vcfr (sonnet, worker): job vectorised full-width CFR+ with public chance sampling; output src/gto/holdem/vector-cfr.ts, scripts/rsi-train-vector.ts, tests/gto/vector-cfr.test.ts; check key and utility agreement with abstract-holdem + smoke run; scope those files only.
+- node measure (main): train vcfr within 900 s, h2h vs r6c + retest, LBR on default/b-discount/r6c/vcfr.
+- gate: reviewer on lbr+vcfr diffs; npm run lint; tests. Retry cap 3 per node.
+- [x] lbr  - [x] vcfr  - [x] review (ready)  - [x] measure: vcfr +7.7 bb/100 vs r6c, fails 10 margin; LBR too weak as a bound  - [x] record result  - [x] longer vcfr budget: 3,320 it passes vs r6c (+13.9 retest, 4x compute)  - [x] 16/32 buckets: fail vs r6c (+8.7/+7.7)  - [ ] equal-compute check (r6c at 4x iterations)
+  - [ ] Phase 3 exploiter loop  - [ ] Phase 4 structural edits  - [ ] Phase 5 ship decision (human)
+
+## Stronger opponents, rising by city (2026-12-30, unattended run approved by sunwoo, branch `claude/poker-ai-jw8rjt`)
+Numbers and method: `docs/combined-bot.md`, "A full table". Choices waiting for sunwoo: `DECISIONS.md`, "Proposed".
+- [x] Measure first: `npm run benchmark:table`, scripted opponents, frozen copy of the old bots
+- [x] Cause of the loose play: no solved answer after the flop at a full table, nor after a limp
+- [x] Table blueprint for three to six players, whole hand (`npm run train:table`)
+- [x] Strength by city: discipline as a share of the way to full, casual habits early, both tested
+- [x] Sample hands read; absurd shoves fixed
+- [x] Bets over the pot after the flop now have a solved answer (found because the first final measurement missed its duplicate target)
+- [x] Second final measurement on fresh deals: *ABC* −6.8 ± 1.6 bb/100 in the last three cities (old bots +33.6 ± 5.6); new against old Sydney +24.1 ± 3.6
+- [ ] Open: Lisbon came out harder than Prague for *ABC*; reads of an opponent only adjust the solve heads-up
+- [ ] sunwoo reviews the PR and the proposed decisions
+- [ ] Not started: a better heads-up blueprint (the vector CFR+ result in the RSI section), which needs its own PR
+
 ## To do
 - [ ] Table UI fixes from sunwoo's phone screenshots (2026-10-05, uncommitted on `claude/remove-timing`). Files: `src/ui/HeroZone.tsx`, `Table.tsx`, `TableHud.tsx`, `street-action.ts`, `src/styles/layout-round.css`, `table.css`, `themes.css`, `tokens.css`. Checked at 375x667, 390x844 and 430x932.
   - [x] 1. Hero panel: 2-row grid, bigger stack pill, hand chip, reserved To-call, padding above divider

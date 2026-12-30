@@ -41,6 +41,7 @@ describe('the cities', () => {
       expect(CITIES[i].buyIn).toBeGreaterThan(CITIES[i - 1].buyIn)
       expect(CITIES[i].discipline).toBeGreaterThan(CITIES[i - 1].discipline)
       expect(CITIES[i].level).toBeGreaterThanOrEqual(CITIES[i - 1].level)
+      expect(CITIES[i].habits).toBeLessThan(CITIES[i - 1].habits)
     }
   })
 })
@@ -151,8 +152,9 @@ describe('seating', () => {
     for (const seat of rivals) {
       if (seat.kind !== 'rival') continue
       const base = rivalProfile(seat.rival)
-      expect(seat.profile.discipline).toBeCloseTo(Math.min(base.discipline + city.discipline, 1))
+      expect(seat.profile.discipline).toBeCloseTo(base.discipline + (1 - base.discipline) * city.discipline)
       expect(seat.profile.level).toBe(base.level + city.level)
+      expect(seat.profile.habits).toBe(city.habits)
     }
   })
 

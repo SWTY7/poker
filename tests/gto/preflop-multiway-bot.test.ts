@@ -4,11 +4,13 @@ import type { AIObservation, ObservedPlayer } from '../../src/ai/observation'
 import type { Card } from '../../src/poker/card'
 import type { PokerAction } from '../../src/poker/game-state'
 import type { PositionLabel } from '../../src/poker/position'
+import shipped from '../../src/gto/holdem/table.json'
+import { TableBlueprint, type TableFile } from '../../src/gto/holdem/table-blueprint'
 import { MultiwayPreflopBook } from '../../src/gto/holdem/preflop-multiway-bot'
 import type { MultiwayStrategyFile } from '../../src/gto/holdem/preflop-multiway'
 
 const load = (name: string) => JSON.parse(readFileSync(`src/gto/holdem/${name}`, 'utf-8')) as MultiwayStrategyFile
-const book = new MultiwayPreflopBook([load('preflop-6max-100.json'), load('preflop-3max-20.json')])
+const book = new MultiwayPreflopBook([load('preflop-6max-100.json'), load('preflop-3max-20.json')], { table: null })
 
 const card = (spec: string): Card => ({
   rank: spec.slice(0, -1) as Card['rank'],
@@ -93,6 +95,18 @@ describe('looking a real spot up in the multiway preflop book', () => {
     expect(threeBet?.probability ?? 0).toBeGreaterThan(0.3)
   })
 
+  it('never shoves a hundred blinds over one small raise', () => {
+    for (const hand of [['As', 'Ad'], ['Ks', 'Kd'], ['As', 'Ks'], ['5s', '5d'], ['As', '4s']]) {
+      for (const seat of ['CO', 'BTN', 'SB', 'BB'] as const) {
+        const before = SIX.slice(0, SIX.indexOf(seat)).filter((p) => p !== 'MP')
+        const history = [fold('UTG'), raise('MP', 25), ...before.filter((p) => p !== 'UTG').map(fold)]
+        const at = spot(seat, hand as [string, string], history)
+        expect(weightOf(book.strategyFor(at), 'all-in')).toBe(0)
+        expect((book.strategyFor(at) ?? []).some((w) => w.action.amount === at.maxRaiseTo)).toBe(false)
+      }
+    }
+  })
+
   it('reads a real raise of a different size as the tree’s raise', () => {
     const history = [fold('UTG'), raise('MP', 30), fold('CO')]
     expect(book.strategyFor(spot('BTN', ['Ks', 'Kd'], history))).not.toBeNull()
@@ -115,10 +129,23 @@ describe('looking a real spot up in the multiway preflop book', () => {
   })
 
   it('counts what it was asked and what it answered', () => {
-    const counted = new MultiwayPreflopBook([load('preflop-6max-100.json')])
+    const counted = new MultiwayPreflopBook([load('preflop-6max-100.json')], { table: null })
     counted.strategyFor(spot('UTG', ['As', 'Ad'], []))
     counted.strategyFor(spot('MP', ['As', 'Kd'], [call('UTG')]))
     expect(counted.asked).toBe(2)
     expect(counted.answered).toBe(1)
+  })
+  it('asks the table blueprint first, limps included, and the trees only without it', () => {
+    const both = new MultiwayPreflopBook([load('preflop-6max-100.json')])
+    const limped = both.strategyFor(spot('MP', ['As', 'Ad'], [call('UTG')]))!
+    const raising = limped.filter((o) => o.action.type !== 'fold' && o.action.type !== 'call').reduce((sum, o) => sum + o.probability, 0)
+    expect(raising).toBeGreaterThan(0.5)
+    const table = new TableBlueprint(shipped as unknown as TableFile)
+    const open = spot('CO', ['As', '9d'], [fold('UTG'), fold('MP')])
+    expect(both.strategyFor(open)).toEqual(table.strategyFor(open))
+    const silent = { strategyFor: () => null } as unknown as TableBlueprint
+    const without = new MultiwayPreflopBook([load('preflop-6max-100.json')], { table: silent })
+    expect(without.strategyFor(open)).toEqual(book.strategyFor(open))
+    expect(book.strategyFor(open)).not.toBeNull()
   })
 })
