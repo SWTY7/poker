@@ -8,8 +8,24 @@ const BY_NAME = new Map(
   Object.entries(FILES).map(([path, url]) => [path.replace(/^.*\/|\.webp$/g, ''), url] as const),
 )
 
+/** The regulars at the cash tables keep their names and borrow a portrait. */
+const STAND_IN: Record<string, string> = {
+  chip: 'gus',
+  chris: 'sam',
+  darla: 'dee',
+  holly: 'kit',
+  scarlet: 'pia',
+  sparky: 'max',
+  connie: 'bea',
+  lars: 'otto',
+  nova: 'nadia',
+}
+
 /** The portrait for a bot's name, or undefined for people. */
-export const portraitOf = (name: string): string | undefined => BY_NAME.get(name.toLowerCase())
+export function portraitOf(name: string): string | undefined {
+  const key = name.toLowerCase()
+  return BY_NAME.get(STAND_IN[key] ?? key)
+}
 
 /** What stands in for a portrait: "You", a player's number, or initials. */
 export function initialsOf(name: string): string {

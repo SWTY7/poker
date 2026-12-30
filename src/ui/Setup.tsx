@@ -134,7 +134,7 @@ export function Setup({ onStart, bankroll, onBack, variant = 'cash' }: SetupProp
             />
           </Field>
           <Toggle
-            label="Chances"
+            label="Odds"
             note="See how often your hand gets better"
             on={config.showHandOdds}
             onChange={(showHandOdds) => change({ showHandOdds })}

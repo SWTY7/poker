@@ -3,7 +3,7 @@ import { HoldemEngine } from '../../src/poker/game-engine'
 import { applyAction, getLegalActions, maxRaiseTargetAmount, minRaiseTargetAmount } from '../../src/poker/betting'
 import { totalPot } from '../../src/poker/pot'
 import { createRng } from '../../src/utils/random'
-import { niceStep, potShare, railMarks, railModel, railStops, raiseStops, raiseTo, type RailInput } from '../../src/ui/rail'
+import { niceStep, potShare, railMarks, railModel, railStops, raiseStops, raiseTo, type RailInput } from '../../src/ui/slider'
 
 const spot = (over: Partial<RailInput> = {}): RailInput => ({
   legalActions: ['fold', 'call', 'raise', 'all-in'],

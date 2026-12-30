@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ActionType } from '../poker/game-state'
-import { chips, potShare, railMarks, railModel, railStops, raiseTo, type RailInput, type RailMove } from './rail'
+import { chips, potShare, railMarks, railModel, railStops, raiseTo, type RailInput, type RailMove } from './slider'
 
 /**
  * Presses are ignored this long after the slider appears or is let go: the

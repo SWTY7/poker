@@ -197,3 +197,9 @@ export function Page({
 export const money = (n: number) => `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('en-US')}`
 /** Dollars won or lost. */
 export const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('en-US')}`
+
+/** At the table everything is counted in chips, so the sign and nothing else. */
+export const signedChips = (n: number) => signed(n).replace('$', '')
+
+/** The review writes amounts as "$20"; next to a table of plain chips the sign goes. */
+export const asChips = (text: string) => text.replace(/\$(?=\d)/g, '')

@@ -16,8 +16,8 @@ import { readEnum, writeString } from '../utils/storage'
 import { lastActionThisStreet } from './street-action'
 import type { Hint, SessionStats, Speed } from './useHoldemGame'
 import { HandEnd } from './HandEnd'
-import { ChevronDown, Choice, Field, LinkRow, signed, Toggle } from './parts'
-import { chips } from './rail'
+import { asChips, ChevronDown, Choice, Field, LinkRow, signedChips, Toggle } from './parts'
+import { chips } from './slider'
 import { Rail } from './Rail'
 import { handOutcome } from './result'
 import { sayLine, verb } from './say'
@@ -223,6 +223,7 @@ export function Table(props: TableProps) {
     return 1 + state.players.filter((p) => p.stack > mine).length
   }
   const inPlay = state.players.filter((p) => p.stack > 0).length
+  const lastIn = [...state.players].sort((a, b) => b.stack - a.stack)[0].name
   const tableWon = !canStartHand && (me?.stack ?? 0) > 0
 
   const heroPlayer = me ?? (needsReveal ? current : undefined)
@@ -236,7 +237,7 @@ export function Table(props: TableProps) {
         )}
         {odds && (
           <button type="button" className="pill" onClick={() => show('hand')}>
-            Chances
+            Odds
           </button>
         )}
       </>
@@ -306,19 +307,20 @@ export function Table(props: TableProps) {
         )}
       </main>
 
-      <footer className="table-foot">
+      <footer className={`table-foot${over ? ' table-foot-end' : ''}`}>
+        {/* Keyed, so a press that starts on one step can't land on a button of the next. */}
         {over && !canStartHand ? (
-          <div className="foot-end">
+          <div className="foot-end" key="done">
             <p>
-              <strong>{tableWon ? 'You took the table' : 'You’re out of chips'}</strong>
-              <span className="muted">{tableWon ? 'Nobody is left to deal to.' : 'That was your last chip here.'}</span>
+              <strong>{!isSolo ? `${lastIn} took the table` : tableWon ? 'You took the table' : 'You’re out of chips'}</strong>
+              <span className="muted">{tableWon || !isSolo ? 'Nobody is left to deal to.' : 'That was your last chip here.'}</span>
             </p>
             <button type="button" className="btn-go btn-big" onClick={() => show('leave')}>
               {tournament ? 'Finish' : props.practice ? 'Leave table' : 'Cash out'}
             </button>
           </div>
         ) : over ? (
-          <div className="foot-end">
+          <div className="foot-end" key="end">
             <p>
               {me && (
                 <>
@@ -355,13 +357,13 @@ export function Table(props: TableProps) {
             onAction={props.onAction}
           />
         ) : needsReveal && current ? (
-          <div className="foot-wait">
+          <div className="foot-wait" key={`pass-${current.id}`}>
             <button type="button" className="btn-go btn-big" onClick={props.onRevealCurrentPlayer}>
               I’m {current.name}
             </button>
           </div>
         ) : paused ? (
-          <div className="foot-wait">
+          <div className="foot-wait" key="paused">
             <button type="button" className="btn" onClick={onStep}>
               Next move
             </button>
@@ -370,7 +372,7 @@ export function Table(props: TableProps) {
             </button>
           </div>
         ) : (
-          <div className="foot-wait">
+          <div className="foot-wait" key={isSpectating ? 'watch' : 'wait'}>
             <p className="muted">
               {isSpectating
                 ? isSolo
@@ -433,7 +435,7 @@ export function Table(props: TableProps) {
             {net !== null && !tournament && (
               <>
                 <dt>So far</dt>
-                <dd className={net > 0 ? 'up' : undefined}>{signed(net)}</dd>
+                <dd className={net > 0 ? 'up' : undefined}>{signedChips(net)}</dd>
               </>
             )}
           </dl>
@@ -467,13 +469,13 @@ export function Table(props: TableProps) {
             {props.hint.book && (
               <>
                 <dt>Book</dt>
-                <dd>{props.hint.book}</dd>
+                <dd>{asChips(props.hint.book)}</dd>
               </>
             )}
             {props.hint.pro && (
               <>
                 <dt>{PRO.name}</dt>
-                <dd>{props.hint.pro}</dd>
+                <dd>{asChips(props.hint.pro)}</dd>
               </>
             )}
           </dl>

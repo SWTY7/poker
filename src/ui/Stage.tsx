@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { Card as PlayingCard } from '../poker/card'
 import { CardBack, CardRow, CardSlot } from './Card'
 import { Face } from './Face'
-import { chips } from './rail'
+import { chips } from './slider'
 import type { Say } from './say'
 
 export type View = 'hand' | 'table'
@@ -63,11 +63,29 @@ const ARCH: Record<number, [number, number, number]> = {
   9: [2, 5, 2],
 }
 
-/** The angle of each seat around the table, clockwise from your left. */
-function angle(i: number, n: number): number {
-  if (n === 1) return 270
-  const [from, to] = n > 7 ? [152, 388] : n > 3 ? [172, 368] : [205, 335]
-  return from + ((to - from) * i) / (n - 1)
+/** How much wider than tall the ring usually is. */
+const RING_ASPECT = 1.9
+
+/**
+ * The angle of each seat around the table, clockwise from your left. Seats are
+ * the same distance apart along the ring, so a full table never stacks up at
+ * its narrow ends.
+ */
+function seatAngles(n: number): number[] {
+  if (n === 1) return [270]
+  const [from, to] = n > 7 ? [150, 390] : n > 3 ? [172, 368] : [205, 335]
+  const steps = 240
+  const along = [0]
+  const at = (k: number) => ((from + ((to - from) * k) / steps) * Math.PI) / 180
+  for (let k = 1; k <= steps; k++) {
+    const [a, b] = [at(k - 1), at(k)]
+    along.push(along[k - 1] + Math.hypot(RING_ASPECT * (Math.cos(b) - Math.cos(a)), Math.sin(b) - Math.sin(a)))
+  }
+  return Array.from({ length: n }, (_, i) => {
+    const want = (along[steps] * i) / (n - 1)
+    const k = along.findIndex((d) => d >= want - 1e-9)
+    return from + ((to - from) * k) / steps
+  })
 }
 
 /**
@@ -137,11 +155,12 @@ export function Stage({ view, say, board, pot, hero, seats, children, human }: S
 
   const n = seats.length
   const [left, top] = ARCH[n] ?? [0, n, 0]
+  const angles = seatAngles(n)
   return (
     <div className="stage stage-table" data-n={n} data-sides={left} data-crowd={n > 7 || undefined}>
       <div className="ring" style={{ '--cols': Math.max(top, 1) } as React.CSSProperties}>
         {seats.map((s, i) => {
-          const a = (angle(i, n) * Math.PI) / 180
+          const a = (angles[i] * Math.PI) / 180
           const x = Math.cos(a)
           const arch =
             i < left
@@ -207,8 +226,8 @@ export function Stage({ view, say, board, pot, hero, seats, children, human }: S
             </strong>
             <span className="muted">{hero.label}</span>
             {hero.bet > 0 && <span className="have-bet">{chips(hero.bet)}</span>}
-            {hero.extras && <span className="have-extras">{hero.extras}</span>}
           </div>
+          {hero.extras && <div className="have-extras">{hero.extras}</div>}
         </div>
       )}
       {children}

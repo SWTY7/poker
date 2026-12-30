@@ -2,7 +2,7 @@ import type { Card } from '../poker/card'
 import type { GameState } from '../poker/game-state'
 import { combinations, compareHandValues, evaluateFiveCardHand, type HandValue } from '../poker/hand-evaluator'
 import { describeHandValue } from '../poker/hand-name'
-import { chips } from './rail'
+import { chips } from './slider'
 
 /** The five cards that count, best card first, and what they make. */
 export function bestFive(cards: Card[]): { cards: Card[]; value: HandValue } | null {
@@ -92,15 +92,18 @@ export function handOutcome(state: EndState, meId: string | null): HandOutcome |
   const winners = [...won.entries()].sort((a, b) => b[1] - a[1])
   const mine = meId ? (won.get(meId) ?? 0) : 0
   const say = (id: string, amount: number) => `${nameOf(id)} ${nameOf(id) === 'You' ? 'win' : 'wins'} ${chips(amount)}`
+  // The same winners of every pot need no list: the headline says it.
+  const shared = contested.some((r) => r.winnerIds.join() !== main.winnerIds.join())
+  const total = contested.reduce((sum, r) => sum + r.potAmount, 0)
   let headline: string
-  if (main.winnerIds.length > 1 && contested.length === 1) {
+  if (main.winnerIds.length > 1 && !shared) {
     const names = main.winnerIds.map(nameOf).sort((a, b) => Number(b === 'You') - Number(a === 'You'))
-    headline = names[0] === 'You' ? `You split ${chips(main.potAmount)}` : `Split pot, ${chips(main.potAmount)}`
+    headline = names[0] === 'You' ? `You split ${chips(total)}` : `Split pot, ${chips(total)}`
   } else if (mine > 0) headline = say(meId!, mine)
   else headline = winners[0] ? say(winners[0][0], winners[0][1]) : ''
 
   const lines =
-    contested.length > 1
+    contested.length > 1 && shared
       ? contested.map((r, i) => {
           const label = i === 0 ? 'Main pot' : contested.length > 2 ? `Side pot ${i}` : 'Side pot'
           return `${label} ${chips(r.potAmount)} to ${list(r.winnerIds.map((id) => nameOf(id).replace(/^You$/, 'you')))}`

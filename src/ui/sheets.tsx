@@ -10,9 +10,9 @@ import { PRO } from '../ai/psychology/profile'
 import { ordinal } from '../utils/format'
 import { CardRow } from './Card'
 import { CardWord } from './HandEnd'
-import { chips } from './rail'
+import { chips } from './slider'
 import { Sheet } from './Sheet'
-import { money, signed } from './parts'
+import { asChips, money, signed, signedChips } from './parts'
 import { verb } from './say'
 
 interface SheetFrame {
@@ -96,7 +96,7 @@ export function ReviewSheet({ hand, ...frame }: { hand: HandRecord } & SheetFram
       <div className="review-hand">
         <CardRow cards={hand.cards.map(parseCardCode)} label="Your cards" still />
         <div>
-          <strong className={hand.net >= 0 ? 'up' : undefined}>{signed(hand.net)}</strong>
+          <strong className={hand.net >= 0 ? 'up' : undefined}>{signedChips(hand.net)}</strong>
           <span className="muted">
             {bb > 0 && `${Math.abs(hand.net / bb).toFixed(1)} big blinds ${hand.net >= 0 ? 'won' : 'lost'}`}
           </span>
@@ -126,14 +126,14 @@ export function ReviewSheet({ hand, ...frame }: { hand: HandRecord } & SheetFram
             </p>
             <dl className="facts">
               <dt>You</dt>
-              <dd>{d.youSaid}</dd>
+              <dd>{asChips(d.youSaid)}</dd>
               <dt>Book</dt>
-              <dd>{d.bookSaid ?? 'No solve covers this spot'}</dd>
+              <dd>{d.bookSaid ? asChips(d.bookSaid) : 'No solve covers this spot'}</dd>
               {d.proSaid && (
                 <>
                   <dt>{PRO.name}</dt>
                   <dd>
-                    {d.proSaid}
+                    {asChips(d.proSaid)}
                     {d.proAgrees && <span className="muted">, same as you</span>}
                   </dd>
                 </>
@@ -287,6 +287,7 @@ export function LeaveSheet({
     <Sheet
       title={tournament ? 'Quit the tournament?' : practice ? 'Leave the table?' : 'Cash out?'}
       {...frame}
+      onBack={undefined}
       closeLabel="Keep playing"
       actions={
         <button type="button" className={tournament || handInProgress ? 'btn btn-danger' : 'btn-go'} onClick={onConfirm}>
@@ -320,8 +321,8 @@ export function LeaveSheet({
         )}
       </dl>
       {read && read.length > 0 && (
-        <section className="log">
-          <h3>What the table thinks of you</h3>
+        <details className="log more">
+          <summary>What the table thinks of you</summary>
           <ul>
             {read.map((line) => (
               <li key={line.text}>
@@ -331,7 +332,7 @@ export function LeaveSheet({
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       )}
     </Sheet>
   )

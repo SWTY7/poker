@@ -43,6 +43,16 @@ describe('the end of a hand', () => {
     expect(out.rows.map((r) => r.won)).toEqual([50, 50])
   })
 
+  it('adds up pots that went to the same winners', () => {
+    const three = [player('me', 'As 3d', 100), player('b', 'Ad 4c', 100), player('c', '3s 4s', 50)]
+    const pots = (ids: string[]) => [
+      { potAmount: 150, winnerIds: ids, category: 'x' },
+      { potAmount: 100, winnerIds: ids, category: 'x' },
+    ]
+    expect(handOutcome(end(three, pots(['me', 'b'])), 'me')).toMatchObject({ headline: 'You split 250', pots: [] })
+    expect(handOutcome(end(three, pots(['b'])), 'me')).toMatchObject({ headline: 'B wins 250', pots: [] })
+  })
+
   it('names the main and the side pot, and hands back what nobody matched', () => {
     const out = handOutcome(
       end(

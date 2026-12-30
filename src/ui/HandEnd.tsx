@@ -2,7 +2,7 @@ import type { Card as PlayingCard } from '../poker/card'
 import { displayRank, isRedSuit, suitSymbol } from '../poker/card'
 import { CardRow, cardName } from './Card'
 import { Face } from './Face'
-import { chips } from './rail'
+import { chips } from './slider'
 import type { HandOutcome } from './result'
 
 /** A card in running text: K♠. */

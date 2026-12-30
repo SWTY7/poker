@@ -1,5 +1,5 @@
 import type { GameState, HandLogEntry } from '../poker/game-state'
-import { chips } from './rail'
+import { chips } from './slider'
 
 /** The one line at the top of the table: who did what, or what is happening. */
 export interface Say {
