@@ -62,7 +62,11 @@ this layer hasn't needed rework since the milestones in the v1 plan.
   one before it, and needs the bankroll for its buy-in. Screens: `TourHub` (cities, buy-ins, prizes, lock reason,
   best finish, Play) and `TournamentResults` with a top-3 payout line, reached from the World Tour door in the
   Career lobby. The buy-in is taken on sitting down and the prize credited on the way out through the profile.
+  Lisbon's room is also keener than usual to see cards, so it is the softest city.
   The standalone Tournament setup is gone; `tournament.ts` stays as the engine.
+- `table-strength.ts`: easy or hard for Quick Play and cash tables, saved under `poker.tableStrength` (hard by
+  default). `profileAtStrength(profile, 'easy')` gives a seat Lisbon's habits; 'hard' returns it untouched.
+  **No screen calls it yet**, so every such table still plays hard.
 - Achievements were built (ten, with toasts and a screen) and removed again on 2026-10-04 at sunwoo’s request; nothing else depended on them.
 - `blinds.ts`: rising blinds for the home game's house rule (about half again a level, on round amounts).
 

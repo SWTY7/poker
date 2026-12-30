@@ -381,3 +381,24 @@ What it says, and what it doesn't:
 - A decision took 9 ms on average with the benchmark running on every core. 79 of 1.7 million were over
   150 ms, the slowest 0.49 s; the old bots did the same (slowest 0.53 s).
 - *ABC* is a script. How hard the cities feel to a person is not measured.
+
+### Lisbon softened, and an easy table (2026-12-31)
+
+*ABC* earns from loose players who pay it off and little from careful ones, and Lisbon seats three careful rivals
+where Prague seats two. More `habits` alone made the room fold more. What worked was curiosity: in Lisbon, 75%
+of the price of a look before the flop and 60% after it doesn't feel like spending (usually 40% and 25%).
+About 20 settings were tried on tuning deals, then the bots were frozen and measured on a fourth set of deals
+(`--deals=final3`). bb/100 for *ABC*, ± one standard error; differences are paired on the same deals.
+
+| table | sessions | *ABC* | bots play (VPIP / PFR) |
+|---|---|---|---|
+| Lisbon before | 400 | +38.4 ± 4.8 | 42% / 7% |
+| Lisbon now | 400 | +114.6 ± 7.5 | 59% / 3% |
+| Prague | 400 | +53.8 ± 5.6 | 40% / 7% |
+| cast, hard | 300 | +7.6 ± 4.7 | 30% / 13% |
+| cast, easy | 300 | +113.0 ± 10.4 | 58% / 5% |
+
+Lisbon minus Prague went from −15.4 ± 5.7 to +60.8 ± 7.7. Easy minus hard is +105.4 ± 9.9.
+
+In the hands read, Lisbon limps, checks a lot and calls out of curiosity. The odd call looks too loose: in 1,728
+printed hands there were 24 calls of 40 big blinds or more on the river with a weak hand (15 before, 5 in Prague).
