@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { prizesFor, recordOf, tourStatus, type CityStatus, type TourData } from '../game/tour'
 import { ordinal } from '../utils/format'
-import { DealIcon } from './icons'
-import { SUIT_PATH } from './suit-icons'
+import { Lock, money, Page } from './parts'
+import { CityPicture, Split, useWide } from './Split'
+import { nextCity } from './tour-next'
 
 interface TourHubProps {
   tour: TourData
@@ -10,51 +12,65 @@ interface TourHubProps {
   onBack: () => void
 }
 
-const money = (n: number) => `$${n.toLocaleString('en-US')}`
-
-function recordLine(best: number | null, wins: number): string {
-  if (best === null) return 'Not played yet'
-  return `Best ${ordinal(best)} · ${wins} ${wins === 1 ? 'win' : 'wins'}`
+function recordLine(best: number, wins: number): string {
+  return wins === 0 ? `Best ${ordinal(best)}` : `Best ${ordinal(best)} · ${wins} ${wins === 1 ? 'win' : 'wins'}`
 }
 
-/** One city. A plain function component (no hooks), exported so a test can read its Play button. */
-export function CityRow({ status, tour, onPlay }: { status: CityStatus; tour: TourData; onPlay: (cityId: string) => void }) {
+/** One city: a line, or with `open` everything about it and the way in. */
+export function CityRow({
+  status,
+  tour,
+  open,
+  picture,
+  onOpen,
+  onPlay,
+}: {
+  status: CityStatus
+  tour: TourData
+  open: boolean
+  /** Draw the city here, when there is no room for it at the side. */
+  picture?: boolean
+  onOpen: (cityId: string) => void
+  onPlay: (cityId: string) => void
+}) {
   const { city, playable, unlocked, reason } = status
-  const [first, second, third] = prizesFor(city)
   const record = recordOf(tour, city.id)
-  const state = playable ? 'ready' : unlocked ? 'short' : 'locked'
+  if (!open) {
+    return (
+      <li data-city={city.id}>
+        <button type="button" className={`row tour-row ${unlocked ? '' : 'tour-locked'}`} onClick={() => onOpen(city.id)}>
+          <span className="row-main">{city.city}</span>
+          {unlocked ? (
+            <span className="row-end num">{record.best === null ? money(city.buyIn) : ordinal(record.best)}</span>
+          ) : (
+            <>
+              <span className="sr-only">Locked</span>
+              <Lock />
+            </>
+          )}
+        </button>
+      </li>
+    )
+  }
   return (
-    <li className={`tour-row tour-row-${state}`} data-city={city.id}>
-      <div className="tour-where">
-        <h3 className="tour-city">{city.city}</h3>
-        <span className="tour-room">
-          {city.room} · {city.country}
-        </span>
-      </div>
-      <div className="tour-money">
-        <span className="tour-buyin">
-          <span className="tour-label">Buy-in</span> {money(city.buyIn)}
-        </span>
-        <span className="tour-prizes" aria-label="Prizes for first, second and third">
-          <span>
-            <span className="tour-label">1st</span> {money(first)}
-          </span>
-          <span>
-            <span className="tour-label">2nd</span> {money(second)}
-          </span>
-          <span>
-            <span className="tour-label">3rd</span> {money(third)}
-          </span>
-        </span>
-      </div>
-      <div className="tour-record">{recordLine(record.best, record.wins)}</div>
+    <li data-city={city.id} className="tour-open">
+      {picture && <CityPicture id={city.id} shape="wide" />}
+      <h2>{city.city}</h2>
+      <p className="muted num">
+        Buy-in {money(city.buyIn)}
+        <br />
+        First prize {money(prizesFor(city)[0])}
+        {record.best !== null && (
+          <>
+            <br />
+            {recordLine(record.best, record.wins)}
+          </>
+        )}
+      </p>
       {playable ? (
-        <div className="tour-act">
-          <button type="button" className="btn menu-start tour-play" onClick={() => onPlay(city.id)} aria-label={`Play in ${city.city}`}>
-            <DealIcon className="menu-start-icon" />
-            Play
-          </button>
-        </div>
+        <button type="button" className="btn-go tour-play" onClick={() => onPlay(city.id)} aria-label={`Play in ${city.city}`}>
+          Play
+        </button>
       ) : (
         <p className="tour-reason">{reason}</p>
       )}
@@ -62,45 +78,32 @@ export function CityRow({ status, tour, onPlay }: { status: CityStatus; tour: To
   )
 }
 
-/**
- * The World Tour: a list of casino cities, each one a six-handed tournament
- * with its own buy-in. Locked cities say what opens them.
- */
+/** The World Tour: nine cities, one of them opened up. */
 export function TourHub({ tour, bankroll, onPlay, onBack }: TourHubProps) {
   const statuses = tourStatus(tour, bankroll)
+  const [open, setOpen] = useState(() => nextCity(statuses, tour).city.id)
+  const wide = useWide()
   return (
-    <div className="menu-scene">
-      <svg className="menu-watermark menu-watermark-a" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d={SUIT_PATH.spades} />
-      </svg>
-      <svg className="menu-watermark menu-watermark-b" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d={SUIT_PATH.diamonds} />
-      </svg>
-      <div className="menu-content">
-        <div className="menu-wordmark-row">
-          <div className="menu-wordmark">
-            <span className="menu-wordmark-text">
-              World <span className="menu-wordmark-accent">Tour</span>
-            </span>
-          </div>
-          <div className="menu-bankroll-row">
-            <span className="menu-bankroll">{`Bankroll ${money(bankroll)}`}</span>
-            <span className="menu-bankroll tour-winnings">{`Won on tour ${money(tour.winnings)}`}</span>
-            <button type="button" className="menu-back-link" onClick={onBack}>
-              ← Lobby
-            </button>
-          </div>
-          <div className="menu-subtitle">Six players, top three paid. Finish top 3 to open the next city.</div>
-        </div>
-
-        <div className="menu-card lobby-card tour-card">
-          <ol className="tour-list">
-            {statuses.map((status) => (
-              <CityRow key={status.city.id} status={status} tour={tour} onPlay={onPlay} />
-            ))}
-          </ol>
-        </div>
-      </div>
-    </div>
+    <Split city={open}>
+      <Page title="World Tour" onBack={onBack} end={money(bankroll)} className="tour">
+        <ol>
+          {statuses.map((status) => (
+            <CityRow
+              key={status.city.id}
+              status={status}
+              tour={tour}
+              open={status.city.id === open}
+              picture={!wide}
+              onOpen={setOpen}
+              onPlay={onPlay}
+            />
+          ))}
+        </ol>
+        <p className="muted tour-note num">
+          Six players, top three paid. Finish top 3 to open the next city.
+          {tour.winnings > 0 && ` You have won ${money(tour.winnings)} on tour.`}
+        </p>
+      </Page>
+    </Split>
   )
 }

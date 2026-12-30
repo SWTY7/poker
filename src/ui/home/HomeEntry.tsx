@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { isRoomCode } from '../../home/room'
 import { DEFAULT_LEVEL_MINUTES, LEVEL_MINUTE_OPTIONS, type CardMode, type HomeConfig } from '../../home/table'
-import { DealIcon } from '../icons'
-import { SUIT_PATH } from '../suit-icons'
+import { ChevronDown, Choice, Field, Page, Toggle } from '../parts'
 import { TRUST_NOTICE } from './nearby-copy'
 
 export interface HostSetup {
@@ -23,7 +22,7 @@ interface HostEntryProps {
 
 interface JoinEntryProps {
   initialName: string
-  /** A room number from the link that brought you here; empty when you came from the lobby. */
+  /** A room number from the link that brought you here; empty when you came from the start screen. */
   initialCode: string
   /** The room you joined last time, shown faintly in the box until you type. */
   lastCode?: string
@@ -33,164 +32,138 @@ interface JoinEntryProps {
 
 const DEFAULT: HomeConfig = { startingStack: 1000, smallBlind: 5, bigBlind: 10, ante: 0, levelMinutes: 0 }
 
-export function Frame({ title, subtitle, onBack, children }: { title: string; subtitle: string; onBack: () => void; children: React.ReactNode }) {
+const digits = (text: string) => Number(text.replace(/\D/g, '')) || 0
+
+function NumberField({ label, note, value, onChange }: { label: string; note?: string; value: number; onChange: (n: number) => void }) {
   return (
-    <div className="menu-scene">
-      <svg className="menu-watermark menu-watermark-a" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d={SUIT_PATH.clubs} />
-      </svg>
-      <div className="menu-content">
-        <div className="menu-wordmark-row">
-          <div className="menu-wordmark">
-            <span className="menu-wordmark-text">{title}</span>
-          </div>
-          <div className="menu-subtitle">{subtitle}</div>
-          <div className="menu-bankroll-row">
-            <button type="button" className="menu-back-link" onClick={onBack}>
-              ← Lobby
-            </button>
-          </div>
-        </div>
-        <div className="menu-card lobby-card">{children}</div>
-      </div>
-    </div>
+    <Field label={label} note={note}>
+      <input
+        className="input input-number"
+        aria-label={label}
+        inputMode="numeric"
+        maxLength={7}
+        value={value || ''}
+        placeholder="0"
+        onChange={(e) => onChange(digits(e.target.value))}
+      />
+    </Field>
   )
 }
 
-function NumberField({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
+/** The stakes: set when a table opens, and changed by the host between hands. */
+export function Stakes({
+  config,
+  onChange,
+  stackLabel = 'Everyone starts with',
+}: {
+  config: HomeConfig
+  onChange: (config: HomeConfig) => void
+  stackLabel?: string
+}) {
   return (
-    <label className="home-field">
-      <span>{label}</span>
-      <input inputMode="numeric" value={value || ''} onChange={(e) => onChange(Number(e.target.value.replace(/\D/g, '')) || 0)} />
+    <>
+      <NumberField label={stackLabel} value={config.startingStack} onChange={(startingStack) => onChange({ ...config, startingStack })} />
+      <NumberField label="Small blind" value={config.smallBlind} onChange={(smallBlind) => onChange({ ...config, smallBlind })} />
+      <NumberField label="Big blind" value={config.bigBlind} onChange={(bigBlind) => onChange({ ...config, bigBlind })} />
+      <NumberField label="Ante" note="Paid by everyone, every hand" value={config.ante} onChange={(ante) => onChange({ ...config, ante })} />
+      <Toggle
+        label="Rising blinds"
+        note={config.levelMinutes ? 'Each level is about half as much again' : 'The blinds stay the same'}
+        on={!!config.levelMinutes}
+        onChange={(on) => onChange({ ...config, levelMinutes: on ? DEFAULT_LEVEL_MINUTES : 0 })}
+      />
+      {!!config.levelMinutes && (
+        <Field label="Minutes a level">
+          <Choice
+            label="Minutes a level"
+            value={config.levelMinutes}
+            options={LEVEL_MINUTE_OPTIONS.map((m) => ({ id: m as number, name: String(m) }))}
+            onChange={(levelMinutes) => onChange({ ...config, levelMinutes })}
+          />
+        </Field>
+      )}
+    </>
+  )
+}
+
+const validStakes = (c: HomeConfig) => c.smallBlind > 0 && c.bigBlind >= c.smallBlind && c.startingStack > c.bigBlind
+
+function NameInput({ value, onChange }: { value: string; onChange: (name: string) => void }) {
+  return (
+    <label className="labelled">
+      <span>Your name</span>
+      <input className="input" value={value} maxLength={16} autoComplete="given-name" onChange={(e) => onChange(e.target.value)} />
     </label>
   )
 }
 
-/** Setting up a room: the stakes, and whether the host sits in or only deals. */
+/** Opening a room: who deals, your name, and the stakes behind one more press. */
 export function HostEntry({ initialName, onOpen, onBack, nearby = false }: HostEntryProps) {
   const [config, setConfig] = useState<HomeConfig>(DEFAULT)
   const [plays, setPlays] = useState(true)
   const [name, setName] = useState(initialName)
   const [cards, setCards] = useState<CardMode>('real')
+  const [more, setMore] = useState(false)
   const [opening, setOpening] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  const valid = !opening && config.smallBlind > 0 && config.bigBlind >= config.smallBlind && config.startingStack > config.bigBlind && (!plays || name.trim() !== '')
+  const valid = !opening && validStakes(config) && (!plays || name.trim() !== '')
+  const missing = !validStakes(config) ? 'Check the stakes' : plays && name.trim() === '' ? 'Enter your name first' : null
 
   return (
-    <Frame
+    <Page
       title={nearby ? 'Host nearby' : 'Host a game'}
-      subtitle={nearby ? 'No internet needed. This phone runs the table.' : 'Real cards, real table. The phones keep the chips.'}
       onBack={onBack}
+      action={
+        <button
+          type="button"
+          className="btn-go"
+          disabled={!valid}
+          onClick={async () => {
+            setOpening(true)
+            setProblem(await onOpen({ config, hostName: plays ? name.trim() : null, cards }))
+            setOpening(false)
+          }}
+        >
+          {opening ? 'Opening…' : (missing ?? (nearby ? 'Open the table' : 'Open the room'))}
+        </button>
+      }
     >
-      <section>
-        <h2 className="menu-section">Stakes</h2>
-        <div className="home-fields">
-          <NumberField label="Everyone starts with" value={config.startingStack} onChange={(startingStack) => setConfig((c) => ({ ...c, startingStack }))} />
-          <NumberField label="Small blind" value={config.smallBlind} onChange={(smallBlind) => setConfig((c) => ({ ...c, smallBlind }))} />
-          <NumberField label="Big blind" value={config.bigBlind} onChange={(bigBlind) => setConfig((c) => ({ ...c, bigBlind }))} />
-          <NumberField label="Ante" value={config.ante} onChange={(ante) => setConfig((c) => ({ ...c, ante }))} />
-        </div>
-        <div className="menu-field-row">
-          <span className="menu-field-label">Rising blinds</span>
-          <button
-            type="button"
-            className={`menu-option menu-toggle ${config.levelMinutes ? 'menu-option-on' : ''}`}
-            aria-pressed={!!config.levelMinutes}
-            onClick={() => setConfig((c) => ({ ...c, levelMinutes: c.levelMinutes ? 0 : DEFAULT_LEVEL_MINUTES }))}
-          >
-            {config.levelMinutes ? 'On' : 'Off'}
-          </button>
-        </div>
-        {!!config.levelMinutes && (
-          <div className="menu-options">
-            {LEVEL_MINUTE_OPTIONS.map((m) => (
-              <button
-                key={m}
-                type="button"
-                className={`menu-option ${config.levelMinutes === m ? 'menu-option-on' : ''}`}
-                aria-pressed={config.levelMinutes === m}
-                onClick={() => setConfig((c) => ({ ...c, levelMinutes: m }))}
-              >
-                Every {m} min
-              </button>
-            ))}
-          </div>
-        )}
-        <p className="menu-hint">
-          {config.levelMinutes
-            ? 'A house rule: on a clock, each level about half again the last, so the stacks get shorter and the game ends with a winner.'
-            : 'A house rule: off, the blinds stay put, like a cash game, and it goes on until you stop.'}
-        </p>
-      </section>
-
-      <div className="menu-divider" />
-
-      <section>
-        <h2 className="menu-section">Cards</h2>
-        <div className="menu-options home-card-modes">
-          {(
-            [
-              ['real', 'Real cards'],
-              ['online', 'Online cards'],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              className={`menu-option ${cards === value ? 'menu-option-on' : ''}`}
-              aria-pressed={cards === value}
-              onClick={() => setCards(value)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <p className="menu-hint">
-          {cards === 'real'
-            ? 'You deal a real deck and pick who won each showdown. The phones only keep the chips.'
-            : 'The app shuffles and deals. Each phone shows its own two cards and nobody else’s, not even the host’s, and the app settles the showdown.'}
-        </p>
-      </section>
-
-      <div className="menu-divider" />
-
-      <section>
-        <div className="menu-field-row">
-          <span className="menu-field-label">I’m playing too</span>
-          <button
-            type="button"
-            className={`menu-option menu-toggle ${plays ? 'menu-option-on' : ''}`}
-            aria-pressed={plays}
-            onClick={() => setPlays((p) => !p)}
-          >
-            {plays ? 'Yes' : 'Just dealing'}
-          </button>
-        </div>
-        {plays && (
-          <label className="home-field">
-            <span>Your name</span>
-            <input value={name} maxLength={16} onChange={(e) => setName(e.target.value)} placeholder="Name at the table" />
-          </label>
-        )}
-      </section>
-
-      {nearby && <p className="nearby-trust">{TRUST_NOTICE}</p>}
-      {problem && <p className="menu-hint home-problem">{problem}</p>}
-
-      <button
-        type="button"
-        className="btn menu-start"
-        disabled={!valid}
-        onClick={async () => {
-          setOpening(true)
-          setProblem(await onOpen({ config, hostName: plays ? name.trim() : null, cards }))
-          setOpening(false)
-        }}
-      >
-        <DealIcon className="menu-start-icon" />
-        {opening ? 'Opening…' : nearby ? 'Open the table' : 'Open the room'}
+      {nearby && <p className="lede">No internet needed. This phone runs the table.</p>}
+      <Choice
+        label="Cards"
+        className="wide-choice"
+        value={cards}
+        options={[
+          { id: 'real', name: 'Real cards' },
+          { id: 'online', name: 'On-screen cards' },
+        ]}
+        onChange={setCards}
+      />
+      <p className="lede choice-note">
+        {cards === 'real'
+          ? 'You deal a real deck and say who won. The phones keep the chips.'
+          : 'The app deals. Everyone sees only their own two cards, on their own phone.'}
+      </p>
+      <Toggle label="I’m playing too" note={plays ? undefined : 'You only deal'} on={plays} onChange={setPlays} />
+      {plays && <NameInput value={name} onChange={setName} />}
+      <button type="button" className="row setup-more" aria-expanded={more} onClick={() => setMore((m) => !m)}>
+        <span className="row-main">
+          Stakes
+          <small className="num">
+            {config.startingStack.toLocaleString('en-US')} chips, blinds {config.smallBlind}/{config.bigBlind}
+            {config.levelMinutes ? ', rising' : ''}
+          </small>
+        </span>
+        <ChevronDown />
       </button>
-    </Frame>
+      {more && <Stakes config={config} onChange={setConfig} />}
+      {nearby && <p className="muted note">{TRUST_NOTICE}</p>}
+      {problem && (
+        <p className="problem" role="alert">
+          {problem}
+        </p>
+      )}
+    </Page>
   )
 }
 
@@ -201,26 +174,28 @@ export function JoinEntry({ initialName, initialCode, lastCode = '', onJoin, onB
   const valid = isRoomCode(code) && name.trim() !== ''
 
   return (
-    <Frame title="Join a game" subtitle="Ask the host for the room number." onBack={onBack}>
-      <label className="home-field">
-        <span>Room number</span>
+    <Page
+      title="Join a game"
+      onBack={onBack}
+      action={
+        <button type="button" className="btn-go" disabled={!valid} onClick={() => onJoin(code, name.trim())}>
+          {isRoomCode(code) && name.trim() === '' ? 'Enter your name first' : 'Join'}
+        </button>
+      }
+    >
+      <label className="labelled">
+        <span>The host’s room number</span>
         <input
-          className="home-code-input"
+          className="input input-code num"
           inputMode="numeric"
+          autoComplete="off"
           maxLength={4}
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 4))}
           placeholder={lastCode || '1234'}
         />
       </label>
-      <label className="home-field">
-        <span>Your name</span>
-        <input value={name} maxLength={16} onChange={(e) => setName(e.target.value)} placeholder="Name at the table" />
-      </label>
-      <button type="button" className="btn menu-start" disabled={!valid} onClick={() => onJoin(code, name.trim())}>
-        <DealIcon className="menu-start-icon" />
-        Join
-      </button>
-    </Frame>
+      <NameInput value={name} onChange={setName} />
+    </Page>
   )
 }

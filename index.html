@@ -5,31 +5,25 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-    <meta name="theme-color" content="#100e0c" />
+    <meta name="theme-color" content="#fbfbfa" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Poker" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <title>Poker</title>
     <script>
-      // Apply the saved look before first paint (same mapping as applyLook in
-      // src/game/settings.ts). Only the {theme, mode} shape; anything else is
-      // left to the app, which migrates old saves.
+      // Light or dark before the first paint; the same rule as src/game/settings.ts.
       try {
         var l = JSON.parse(localStorage.getItem('poker.look'));
-        var T = { classic: { dark: '#1a1d24', light: '#eef1f5' }, realistic: { dark: '#0a0a0c', light: '#d9d4c8' } };
-        if (l && T[l.theme] && T[l.theme][l.mode]) {
-          var d = document.documentElement.dataset;
-          d.theme = l.theme;
-          d.mode = l.mode;
-          d.layout = l.theme === 'realistic' ? 'round' : 'standard';
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', T[l.theme][l.mode]);
-        }
       } catch (e) {}
+      var m = l && l.design === 'quiet' ? l.mode : 'system';
+      if (m !== 'light' && m !== 'dark') m = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.mode = m;
+      document.querySelector('meta[name="theme-color"]').content = m === 'dark' ? '#141517' : '#fbfbfa';
     </script>
   </head>
   <body>

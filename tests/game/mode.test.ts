@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach } from 'vitest'
-import { MODE_STORAGE_KEY, loadMode, profileAfterTableExit, saveMode } from '../../src/game/mode'
+import { profileAfterTableExit } from '../../src/game/mode'
 import { applyBuyIn, defaultProfile, loadProfile, recordCashSession, saveProfile } from '../../src/game/profile'
 
 /** A fake localStorage, since these tests run under Node rather than a browser. */
@@ -22,24 +22,6 @@ class MemoryStorage {
 beforeEach(() => {
   // @ts-expect-error -- test-only global shim
   globalThis.localStorage = new MemoryStorage()
-})
-
-describe('the lobby mode toggle', () => {
-  it('defaults to Career, so a returning player sees the lobby they know', () => {
-    expect(loadMode()).toBe('career')
-  })
-
-  it('remembers the last mode picked', () => {
-    saveMode('quick')
-    expect(loadMode()).toBe('quick')
-    saveMode('career')
-    expect(loadMode()).toBe('career')
-  })
-
-  it('falls back to Career on a value it does not recognise', () => {
-    localStorage.setItem(MODE_STORAGE_KEY, 'tournament-grinder')
-    expect(loadMode()).toBe('career')
-  })
 })
 
 describe('leaving a table', () => {

@@ -1,9 +1,8 @@
-import './App.css'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { MenuScreen } from './ui/MenuScreen'
-import { Lobby } from './ui/Lobby'
-import { RoomLobby } from './ui/RoomLobby'
-import { getLook, subscribeLook } from './game/settings'
+import { useEffect, useRef, useState } from 'react'
+import { Home } from './ui/Home'
+import { HomeGame } from './ui/HomeGame'
+import { Setup } from './ui/Setup'
+import { Sheet } from './ui/Sheet'
 import { TournamentResults } from './ui/TournamentResults'
 import { YourPlay } from './ui/YourPlay'
 import { SettingsScreen } from './ui/Settings'
@@ -20,6 +19,7 @@ import { loadHost, loadMe, saveHost, saveMe } from './home/saved'
 import { createRoom, roomStatus, type RoomInfo } from './home/socket'
 import type { TournamentOutcome } from './ui/TournamentResults'
 import { Table } from './ui/Table'
+import { money } from './ui/parts'
 import { useHoldemGame } from './ui/useHoldemGame'
 import type { GameConfigOptions } from './ui/useHoldemGame'
 import {
@@ -40,7 +40,7 @@ import {
   type Standing,
   type TournamentStructure,
 } from './game/tournament'
-import { loadMode, profileAfterTableExit, saveMode, type GameMode } from './game/mode'
+import { profileAfterTableExit } from './game/mode'
 import { RivalSession, loadRivals, planTable, saveRivals, type SeatPlan } from './game/rivals'
 import { createRng } from './utils/random'
 import {
@@ -55,6 +55,7 @@ import {
   structureFor,
   type City,
   type TourData,
+  prizesFor,
 } from './game/tour'
 
 interface CashEntry {
@@ -84,10 +85,11 @@ type Screen =
   | { kind: 'lobby' }
   | { kind: 'cash-setup' }
   | { kind: 'quick-setup' }
-  | { kind: 'seating'; config: GameConfigOptions; entry: CashEntry | TournamentGameEntry; seats: SeatPlan[]; title: string }
+  | { kind: 'seating'; config: GameConfigOptions; entry: CashEntry | TournamentGameEntry; seats: SeatPlan[]; title: string; detail: string }
   | { kind: 'game'; config: GameConfigOptions; entry: GameEntry }
   | { kind: 'results'; outcome: TournamentOutcome }
   | { kind: 'tour' }
+  | { kind: 'home-game' }
   | { kind: 'home-host-setup' }
   | { kind: 'home-join'; code: string }
   | { kind: 'home-room'; code: string; playerId: string; seatKey: string; name?: string; hostToken?: string }
@@ -126,17 +128,6 @@ function GameScreen({ config, entry, onTableExit, onTournamentExit }: GameScreen
   const game = useHoldemGame(config)
   const reportedRef = useRef(false)
 
-  // The tour table sits in its city: tour-backdrops.css keys off this.
-  const cityId = entry.mode === 'tournament' ? entry.cityId : undefined
-  useEffect(() => {
-    if (!cityId) return
-    const root = document.documentElement
-    root.dataset.city = cityId
-    return () => {
-      delete root.dataset.city
-    }
-  }, [cityId])
-
   // A tournament ending on its own (down to one seat) has no button press to
   // hang the profile update on, so it's caught here instead: once a hand
   // finishes and only one player is left, that's the whole session.
@@ -158,7 +149,7 @@ function GameScreen({ config, entry, onTableExit, onTournamentExit }: GameScreen
   }, [game.state, game.humanIds, game.session, entry, onTournamentExit])
 
   if (!game.state) {
-    return <div className="app-placeholder">Loading…</div>
+    return <main className="loading muted">Dealing…</main>
   }
 
   const tournamentHud =
@@ -194,6 +185,7 @@ function GameScreen({ config, entry, onTableExit, onTournamentExit }: GameScreen
 
   return (
     <Table
+      place={placeOf(entry)}
       state={game.state}
       humanIds={game.humanIds}
       isSolo={game.isSolo}
@@ -238,9 +230,7 @@ function App() {
   })
   const [screen, setScreen] = useState<Screen>(() => (linkedRoom ? { kind: 'home-join', code: linkedRoom } : { kind: 'lobby' }))
   const [pendingNearby, setPendingNearby] = useState<HostSetup | null>(null)
-  const [mode, setMode] = useState<GameMode>(() => (linkedRoom ? 'home' : loadMode()))
   const [tour, setTour] = useState<TourData>(() => loadTour())
-  const look = useSyncExternalStore(subscribeLook, getLook)
   useEffect(() => {
     saveTour(tour)
   }, [tour])
@@ -254,13 +244,14 @@ function App() {
   }, [profile])
 
   const goLobby = () => setScreen({ kind: 'lobby' })
+  const goHomeGame = () => setScreen({ kind: 'home-game' })
 
-  // The room you were hosting: is it still there, and how many are seated? Asked of the server whenever the lobby opens.
+  // The room you were hosting: is it still there, and how many are seated? Asked of the server whenever a screen that offers it opens.
   const savedRoom = loadHost()?.code ?? null
   const [fetchedRoom, setFetchedRoom] = useState<{ code: string; info: RoomInfo | null } | null>(null)
-  const inLobby = screen.kind === 'lobby'
+  const offersRoom = screen.kind === 'home-game'
   useEffect(() => {
-    if (!savedRoom || !inLobby) return
+    if (!savedRoom || !offersRoom) return
     let current = true
     void roomStatus(savedRoom).then((info) => {
       if (current) setFetchedRoom({ code: savedRoom, info })
@@ -268,7 +259,7 @@ function App() {
     return () => {
       current = false
     }
-  }, [savedRoom, inLobby])
+  }, [savedRoom, offersRoom])
   const savedRoomStatus = fetchedRoom?.code === savedRoom ? fetchedRoom.info : null
 
   /** Makes the room on the server; returns a message to show if that failed. */
@@ -318,14 +309,9 @@ function App() {
   }
 
   const leaveHome = () => {
-    // Drop a ?room= link from the address bar, so a reload lands in the lobby rather than rejoining.
+    // Drop a ?room= link from the address bar, so a reload lands on the start screen rather than rejoining.
     if (location.search) history.replaceState(null, '', location.pathname)
-    goLobby()
-  }
-
-  const handleModeChange = (next: GameMode) => {
-    setMode(next)
-    saveMode(next)
+    goHomeGame()
   }
 
   const handleStartQuick = (config: GameConfigOptions) => {
@@ -348,6 +334,7 @@ function App() {
     config: GameConfigOptions,
     entry: CashEntry | TournamentGameEntry,
     title: string,
+    detail: string,
     seats: SeatPlan[] = planTable(config.playerCount - 1, createRng()),
   ) => {
     if (!canAffordBuyIn(profile.bankroll, entry.buyIn)) return
@@ -355,7 +342,7 @@ function App() {
       beginGame(config, entry)
       return
     }
-    setScreen({ kind: 'seating', config, entry, seats, title })
+    setScreen({ kind: 'seating', config, entry, seats, title, detail })
   }
 
   const handleSit = () => {
@@ -368,7 +355,8 @@ function App() {
     toTable(
       config,
       { mode: 'cash', buyIn: config.startingStack },
-      `$${config.smallBlind}/$${config.bigBlind} cash game, $${config.startingStack.toLocaleString()} buy-in`,
+      'Cash game',
+      `Blinds ${config.smallBlind}/${config.bigBlind}, ${money(config.startingStack)} buy-in`,
     )
   }
 
@@ -384,7 +372,8 @@ function App() {
         prizePool: purseFor(city),
         cityId: city.id,
       },
-      `${city.city}, ${city.room}: $${city.buyIn.toLocaleString()} buy-in`,
+      city.city,
+      `${city.room}, ${city.country}. Buy-in ${money(city.buyIn)}. Prizes ${prizesFor(city).map(money).join(', ')}.`,
       planEvent(city.id, createRng()),
     )
   }
@@ -432,87 +421,87 @@ function App() {
         prizePool: entry.prizePool,
         buyIn: entry.buyIn,
         city: city?.city,
+        cityId: city?.id,
         forfeited: payload.forfeited,
       },
     })
   }
 
-  return (
-    <>
-      {renderScreen()}
-    </>
-  )
-
-  function renderScreen() {
   switch (screen.kind) {
-    case 'lobby': {
-      const LobbyView = look.theme === 'realistic' ? RoomLobby : Lobby
+    case 'lobby':
       return (
-        <LobbyView
+        <Home
           profile={profile}
-          mode={mode}
-          onModeChange={handleModeChange}
-          onChooseQuick={() => setScreen({ kind: 'quick-setup' })}
-          onClaimDailyStake={() => setProfile((p) => claimDailyStake(p))}
-          onResetProfile={() => setProfile(defaultProfile())}
-          onChooseCash={() => setScreen({ kind: 'cash-setup' })}
           tour={tour}
-          onChooseTour={() => setScreen({ kind: 'tour' })}
-          savedRoom={savedRoom}
-          savedRoomStatus={savedRoomStatus}
-          onHostGame={() => setScreen({ kind: 'home-host-setup' })}
-          onResumeRoom={handleResumeRoom}
-          onJoinGame={() => setScreen({ kind: 'home-join', code: '' })}
-          onNearby={() => setScreen({ kind: 'nearby-intro' })}
-          onResumeNearby={handleResumeNearby}
-          onOpenYourPlay={() => setScreen({ kind: 'your-play' })}
-          onOpenSettings={() => setScreen({ kind: 'settings' })}
+          openRoom={savedRoom}
+          onTour={() => setScreen({ kind: 'tour' })}
+          onQuick={() => setScreen({ kind: 'quick-setup' })}
+          onCash={() => setScreen({ kind: 'cash-setup' })}
+          onHomeGame={goHomeGame}
+          onClaimDailyStake={() => setProfile((p) => claimDailyStake(p))}
+          onYourPlay={() => setScreen({ kind: 'your-play' })}
+          onSettings={() => setScreen({ kind: 'settings' })}
         />
       )
-    }
+    case 'home-game':
+      return (
+        <HomeGame
+          savedRoom={savedRoom}
+          savedRoomStatus={savedRoomStatus}
+          onHost={() => setScreen({ kind: 'home-host-setup' })}
+          onResume={handleResumeRoom}
+          onJoin={() => setScreen({ kind: 'home-join', code: '' })}
+          onNearby={() => setScreen({ kind: 'nearby-intro' })}
+          onResumeNearby={handleResumeNearby}
+          onBack={goLobby}
+        />
+      )
     case 'cash-setup':
-      return <MenuScreen bankroll={profile.bankroll} onBack={goLobby} onStart={handleStartCash} />
+      return <Setup key="cash" bankroll={profile.bankroll} onBack={goLobby} onStart={handleStartCash} />
     case 'quick-setup':
-      return <MenuScreen variant="quick" onBack={goLobby} onStart={handleStartQuick} />
+      return <Setup key="quick" variant="quick" onBack={goLobby} onStart={handleStartQuick} />
     case 'seating':
       return (
         <TableSeating
           seats={screen.seats}
           rivals={loadRivals()}
           title={screen.title}
+          detail={screen.detail}
+          city={screen.entry.mode === 'tournament' ? screen.entry.cityId : undefined}
           onSit={handleSit}
-          onBack={screen.entry.mode === 'tournament' ? () => setScreen({ kind: 'tour' }) : goLobby}
+          onBack={() => setScreen({ kind: screen.entry.mode === 'tournament' ? 'tour' : 'cash-setup' })}
         />
       )
     case 'home-host-setup':
-      return <HostEntry initialName={loadMe().name} onOpen={handleOpenRoom} onBack={goLobby} />
+      return <HostEntry initialName={loadMe().name} onOpen={handleOpenRoom} onBack={goHomeGame} />
     case 'home-join':
       return <JoinEntry initialName={loadMe().name} initialCode={screen.code} lastCode={loadMe().code} onJoin={handleJoinRoom} onBack={leaveHome} />
     case 'nearby-intro':
-      return <NearbyIntro onHost={() => setScreen({ kind: 'nearby-host-setup' })} onJoin={() => setScreen({ kind: 'nearby-join' })} onBack={goLobby} />
+      return <NearbyIntro onHost={() => setScreen({ kind: 'nearby-host-setup' })} onJoin={() => setScreen({ kind: 'nearby-join' })} onBack={goHomeGame} />
     case 'nearby-host-setup':
       return (
         <>
           <HostEntry nearby initialName={loadMe().name} onOpen={(setup) => handleOpenNearby(setup)} onBack={() => setScreen({ kind: 'nearby-intro' })} />
           {pendingNearby && (
-            <div className="nearby-host-bar" role="alertdialog" aria-label="Unfinished table">
-              <span className="home-leave-confirm">
-                You have an unfinished table. Starting a new one discards it.
-                <button type="button" className="lobby-reset-link" onClick={() => setPendingNearby(null)}>
-                  Cancel
-                </button>
-                <button type="button" className="lobby-reset-link" onClick={() => void handleOpenNearby(pendingNearby, true)}>
+            <Sheet
+              title="Start a new table?"
+              onClose={() => setPendingNearby(null)}
+              closeLabel="Cancel"
+              actions={
+                <button type="button" className="btn btn-danger" onClick={() => void handleOpenNearby(pendingNearby, true)}>
                   Start new
                 </button>
-              </span>
-            </div>
+              }
+            >
+              <p>You have an unfinished nearby table on this phone. Starting a new one throws it away.</p>
+            </Sheet>
           )}
         </>
       )
     case 'nearby-host':
-      return <NearbyHostScreen start={screen.start} name={screen.setup?.hostName ?? undefined} onExit={goLobby} />
+      return <NearbyHostScreen start={screen.start} name={screen.setup?.hostName ?? undefined} onExit={goHomeGame} />
     case 'nearby-join':
-      return <NearbyJoin initialName={loadMe().name} onBack={goLobby} />
+      return <NearbyJoin initialName={loadMe().name} onBack={goHomeGame} />
     case 'home-room':
       return (
         <RoomScreen
@@ -547,18 +536,20 @@ function App() {
       )
     case 'results':
       return (
-        <TournamentResults
-          outcome={screen.outcome}
-          onBackToLobby={() => setScreen({ kind: 'tour' })}
-          backLabel="Back to the World Tour"
-        />
+        <TournamentResults outcome={screen.outcome} onDone={() => setScreen({ kind: 'tour' })} />
       )
     case 'your-play':
-      return <YourPlay onBack={goLobby} />
+      return <YourPlay profile={profile} onBack={goLobby} />
     case 'settings':
-      return <SettingsScreen onBack={goLobby} />
+      return <SettingsScreen onResetProfile={() => setProfile(defaultProfile())} onBack={goLobby} />
   }
-  }
+}
+
+/** Where you are, for the top of the table. */
+function placeOf(entry: GameEntry): string {
+  if (entry.mode === 'quick') return 'Quick play'
+  if (entry.mode === 'cash') return 'Cash game'
+  return cityById(entry.cityId)?.city ?? 'World Tour'
 }
 
 /** A single-table tournament's table settings, opening at its first blind level. */
