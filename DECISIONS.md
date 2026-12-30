@@ -11,6 +11,7 @@
 - 2026-12-31 PROPOSED: the table shows plain chip counts; money screens show `$`.
 - 2026-12-31 PROPOSED: the touch shortcuts (swipe up to fold, double-tap to check or call) are gone. Reason: the slider does both in one movement, and a stray swipe could fold.
 - 2026-12-31 PROPOSED: blinds, tournament level, players left and everyone's position are in the table menu, not on the table. A rise in the blinds is said when it happens, and the end of a hand says who gets paid when one more player has to go out. Reason: Quiet shows one decision.
+- 2026-12-30 Games have to end, so the blinds rise at every level on the tour and in quick play (sunwoo). PROPOSED numbers: 50, 75 or 100 big blinds to start, 6, 8 or 10 hands a level. Reason: `docs/decisions/2026-12-30-blinds.md`.
 
 ## Proposed (2026-12-30, made while sunwoo was away; not settled until they say so)
 - One table blueprint for three to six dealt in, whole hand, trained offline by external-sampling MCCFR over a coarse summary of the situation (`src/gto/holdem/table-*.ts`, one 0.9 MB file). Reason: the bots had nothing but instinct in those spots, and instinct played 55-68% of hands there. This lifts the earlier "no multiway solve after the flop" line in `docs/PROGRESS.md`: no distance from equilibrium is claimed, only results at the table.

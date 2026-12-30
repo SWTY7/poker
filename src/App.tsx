@@ -35,6 +35,7 @@ import {
 } from './game/profile'
 import {
   blindLevel,
+  handsUntilNextLevel,
   isTournamentOver,
   tournamentHudInfo,
   tournamentStandings,
@@ -218,6 +219,11 @@ function GameScreen({ config, entry, onTableExit, onTournamentExit }: GameScreen
       startingStack={config.startingStack}
       canStartHand={game.canStartHand()}
       tournament={tournamentHud}
+      blindsRiseIn={
+        entry.mode === 'quick' && config.handsPerLevel
+          ? handsUntilNextLevel({ handsPerLevel: config.handsPerLevel }, Math.max(game.state.handNumber - 1, 0))
+          : undefined
+      }
       practice={entry.mode === 'quick'}
       readOnYou={game.isSolo ? game.readOnYou : undefined}
       reviewHand={config.handReview ? game.lastHand : null}

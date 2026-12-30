@@ -63,7 +63,9 @@ this layer hasn't needed rework since the milestones in the v1 plan.
   `TournamentResults`. The buy-in is taken on sitting down and the prize credited on the way out through the profile.
   The standalone Tournament setup is gone; `tournament.ts` stays as the engine.
 - Achievements were built (ten, with toasts and a screen) and removed again on 2026-10-04 at sunwoo’s request; nothing else depended on them.
-- `blinds.ts`: rising blinds for the home game's house rule (about half again a level, on round amounts).
+- `blinds.ts`: rising blinds (about half again a level, on round amounts), for every tour table, quick play
+  (a switch, on by default, every 6 hands) and the home game's house rule. Cash games keep their blinds.
+  Numbers and measured game lengths: `docs/decisions/2026-12-30-blinds.md`.
 
 ## Home game — `src/home/`
 
@@ -369,7 +371,7 @@ the only check that parses the CSS.
 
 ## Verification, as of this writing
 
-909 tests as of the last full run (2026-12-31); `npx vitest run`, `npx tsc -b` and `npx oxlint` are all clean. Re-run
+910 tests as of the last full run (2026-12-30); `npx vitest run`, `npx tsc -b` and `npx oxlint` are all clean. Re-run
 them rather than trust this number — it moves.
 
 **Use `npx tsc -b`, not `npx tsc --noEmit -p .`**: `tsconfig.json` only lists project references, so

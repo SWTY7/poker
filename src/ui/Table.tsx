@@ -73,6 +73,8 @@ interface TableProps {
   /** False once fewer than two players still have chips: the table is finished. */
   canStartHand: boolean
   tournament?: TournamentHudInfo
+  /** Quick play with rising blinds: how many hands are left at this level, the one in progress included. */
+  blindsRiseIn?: number
   /** Quick Play: no buy-in was taken, so leaving isn't a cash-out. */
   practice?: boolean
   /** What the bots have learned about you, for the leave screen. Absent in pass-and-play. */
@@ -82,6 +84,8 @@ interface TableProps {
   /** Hints on: the solve's mix and a professional's choice, on your turn. */
   hint?: Hint | null
 }
+
+const inHands = (n: number) => `In ${n} hand${n === 1 ? '' : 's'}`
 
 export function Table(props: TableProps) {
   const { state, isSolo, isHumanTurn, needsReveal, dealingStreet, paused, isSpectating, canStartHand, tournament } = props
@@ -427,16 +431,18 @@ export function Table(props: TableProps) {
               {chips(state.config.smallBlind)} / {chips(state.config.bigBlind)}
               {state.config.ante > 0 && `, ante ${chips(state.config.ante)}`}
             </dd>
+            {props.blindsRiseIn !== undefined && (
+              <>
+                <dt>Next rise</dt>
+                <dd>{inHands(props.blindsRiseIn)}</dd>
+              </>
+            )}
             {tournament && (
               <>
                 <dt>Level</dt>
                 <dd>{tournament.level}</dd>
                 <dt>Next level</dt>
-                <dd>
-                  {tournament.handsUntilNextLevel > 0
-                    ? `In ${tournament.handsUntilNextLevel} hand${tournament.handsUntilNextLevel === 1 ? '' : 's'}`
-                    : 'None, this is the last'}
-                </dd>
+                <dd>{inHands(tournament.handsUntilNextLevel)}</dd>
                 <dt>Players left</dt>
                 <dd>
                   {tournament.playersRemaining} of {tournament.fieldSize}{' '}

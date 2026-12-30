@@ -21,10 +21,14 @@ const STACKS = [100, 500, 1000, 2500, 5000]
 const BLINDS = [
   { smallBlind: 1, bigBlind: 2 },
   { smallBlind: 5, bigBlind: 10 },
+  { smallBlind: 10, bigBlind: 20 },
   { smallBlind: 25, bigBlind: 50 },
   { smallBlind: 100, bigBlind: 200 },
 ]
 const ANTES = [0, 1, 5, 25]
+
+/** How many hands quick play's blinds stay at a level when they rise. */
+const HANDS_PER_LEVEL = 6
 
 const DEFAULT_CONFIG: GameConfigOptions = {
   playerCount: 6,
@@ -38,6 +42,9 @@ const DEFAULT_CONFIG: GameConfigOptions = {
   hints: false,
 }
 
+/** Quick play is played until someone has all the chips, so it starts shallower and the blinds rise. */
+const QUICK_DEFAULT: GameConfigOptions = { ...DEFAULT_CONFIG, smallBlind: 10, bigBlind: 20, handsPerLevel: HANDS_PER_LEVEL }
+
 const STORAGE_KEY = { cash: 'poker.lastConfig', quick: 'poker.quickConfig' } as const
 
 /** Before a cash game or quick play. The last setup is kept, so most times this is one press. */
@@ -46,7 +53,7 @@ export function Setup({ onStart, bankroll, onBack, variant = 'cash' }: SetupProp
   const [more, setMore] = useState(false)
   const [config, setConfig] = useState<GameConfigOptions>(() => {
     // Merged over the defaults: an old save may lack newer fields.
-    const merged = { ...DEFAULT_CONFIG, ...readJSON<Partial<GameConfigOptions>>(STORAGE_KEY[variant], {}) }
+    const merged = { ...(quick ? QUICK_DEFAULT : DEFAULT_CONFIG), ...readJSON<Partial<GameConfigOptions>>(STORAGE_KEY[variant], {}) }
     // A stack you can no longer pay for falls back to the largest you can.
     if (bankroll !== undefined && merged.startingStack > bankroll) {
       const affordable = [...STACKS].reverse().find((stack) => stack <= bankroll)
@@ -58,6 +65,7 @@ export function Setup({ onStart, bankroll, onBack, variant = 'cash' }: SetupProp
 
   const affordable = bankroll === undefined || config.startingStack <= bankroll
   const solo = config.humanCount === 1
+  const depth = Math.floor(config.startingStack / config.bigBlind)
 
   const start = () => {
     if (!affordable) return
@@ -102,7 +110,7 @@ export function Setup({ onStart, bankroll, onBack, variant = 'cash' }: SetupProp
           onChange={(startingStack) => change({ startingStack })}
         />
       </Field>
-      <Field label="Blinds">
+      <Field label="Blinds" note={depth > 0 ? `You start with ${depth} big blinds` : undefined}>
         <Choice
           label="Blinds"
           value={config.bigBlind}
@@ -110,6 +118,14 @@ export function Setup({ onStart, bankroll, onBack, variant = 'cash' }: SetupProp
           onChange={(big) => change(BLINDS.find((b) => b.bigBlind === big)!)}
         />
       </Field>
+      {quick && (
+        <Toggle
+          label="Rising blinds"
+          note={config.handsPerLevel ? `Up by about half every ${config.handsPerLevel} hands` : 'The blinds stay the same'}
+          on={!!config.handsPerLevel}
+          onChange={(on) => change({ handsPerLevel: on ? HANDS_PER_LEVEL : 0 })}
+        />
+      )}
       <button type="button" className="row setup-more" aria-expanded={more} onClick={() => setMore((m) => !m)}>
         <span className="row-main">More</span>
         <ChevronDown />

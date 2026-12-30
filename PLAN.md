@@ -9,6 +9,7 @@ It replaces the older look work below: the "UI redesign" list, "Realistic table"
 - [x] Home game and nearby play
 - [x] Update banner, icons, install colours
 - [x] Old themes, styles, fonts and their tests removed
+- [x] Blinds that rise at every level on the tour and in quick play, shallower stacks
 - [ ] sunwoo reviews the PR and the choices marked PROPOSED in DECISIONS.md
 - [ ] Try it on real phones: iPhone Safari, install, nearby play
 
