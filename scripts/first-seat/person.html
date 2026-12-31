@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf8><script type=importmap>{"imports":{"three":"/three/three.module.js"}}</script><body style="margin:0;background:#c98"><script type=module>
+// ?j={"ids":[..],"views":["front","side"],"n":passes,"h":height}: one see-through picture per person and view.
+import * as THREE from 'three';import {buildPerson,CAST,TABLE_Y} from './people.js';import {renderAccum} from './accum.js'
+const J=JSON.parse(new URLSearchParams(location.search).get('j')),h=J.h||540,w=Math.round(h*8/9)
+const FACE={front:{gaze:[0,-.02],lid:.98,brow:.15},side:{gaze:[-.12,-.02],lid:.98,brow:.15}}
+for(const id of J.ids)for(const v of J.views){const S=new THREE.Scene(),c=CAST[id],turn=v==='side'
+ const g=buildPerson(id,{res:J.res||.85,right:turn?'cross':c.pose==='rest'?'cross':c.pose,left:'cross2',head:turn?[-.18,.03,0]:c.pose==='rest'?[0,.02,0]:[.04,.03,-.05],face:FACE[v]});g.rotation.y=turn?.72:0;S.add(g)
+ // The table top, unseen: it hides whatever is below it, so the arms rest on any table drawn behind.
+ const m=new THREE.MeshBasicMaterial({colorWrite:false});const tb=new THREE.Mesh(new THREE.PlaneGeometry(12,8),m);tb.rotation.x=-Math.PI/2;tb.position.set(0,TABLE_Y-.03,4.46);tb.renderOrder=-1;S.add(tb)
+ const cam=new THREE.PerspectiveCamera(26,w/h,.1,50);cam.position.set(0,.75,6.05);cam.lookAt(0,-.53,0)
+ const cv=await renderAccum({scene:S,camera:cam,w,h,samples:J.n||20,alpha:true,shadow:1536,extent:2.6,center:[0,-.5,0],lights:[{pos:[1.6,3.2,3.2],size:.9,vert:1,target:[0,-.3,0],color:'#ffe6c8',i:58},{pos:[-3,1.8,-2.6],size:.6,vert:1,target:[0,-.1,0],color:'#ffc38f',i:70},{pos:[3,1.8,-2.8],size:.6,vert:1,target:[0,-.1,0],color:'#ffd9b8',i:50}],dome:{full:1,i:1.35,fn:v=>[.98+.1*v.x,.92,.88]},env:{panels:[{w:4,h:4,pos:[4,3,4],color:'#fff0dc',i:4},{w:2,h:5,pos:[-5,1,1],color:'#ffd9b0',i:2}]},envI:.4,exposure:.82})
+ cv.dataset.name=id+(turn?'-side':'')+'.png';document.body.append(cv)}
+document.title='done'</script>

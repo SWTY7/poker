@@ -1,31 +1,6 @@
-const FILES = import.meta.glob<string>('../assets/faces/*.webp', {
-  eager: true,
-  query: '?no-inline',
-  import: 'default',
-})
-
-const BY_NAME = new Map(
-  Object.entries(FILES).map(([path, url]) => [path.replace(/^.*\/|\.webp$/g, ''), url] as const),
-)
-
-/** The regulars at the cash tables keep their names and borrow a portrait. */
-const STAND_IN: Record<string, string> = {
-  chip: 'gus',
-  chris: 'sam',
-  darla: 'dee',
-  holly: 'kit',
-  scarlet: 'pia',
-  sparky: 'max',
-  connie: 'bea',
-  lars: 'otto',
-  nova: 'nadia',
-}
-
-/** The portrait for a bot's name, or undefined for people. */
-export function portraitOf(name: string): string | undefined {
-  const key = name.toLowerCase()
-  return BY_NAME.get(STAND_IN[key] ?? key)
-}
+import { useLook } from '../game/settings'
+import { castIdOf, Portrait } from './Portrait'
+import { personUrl } from './first/people'
 
 /** What stands in for a portrait: "You", a player's number, or initials. */
 export function initialsOf(name: string): string {
@@ -39,17 +14,20 @@ export function initialsOf(name: string): string {
 
 /**
  * A player's round picture, sized by `--face`. Always next to the name, so it
- * is hidden from screen readers. Bots have a portrait; people get initials.
+ * is hidden from screen readers. Bots have a portrait, drawn in Quiet and
+ * rendered in First Seat; people get initials.
  */
 export function Face({ name, bot = true, me = false }: { name: string; bot?: boolean; me?: boolean }) {
-  const url = bot ? portraitOf(name) : undefined
+  const first = useLook() === 'first-seat'
+  const id = bot ? castIdOf(name) : undefined
+  const url = first && id ? personUrl(id) : undefined
   return (
     <span
-      className={`face${url ? '' : ' face-initials'}${me || name === 'You' ? ' face-me' : ''}`}
+      className={`face${id ? (first ? ' face-photo' : '') : ' face-initials'}${me || name === 'You' ? ' face-me' : ''}`}
       style={url ? { backgroundImage: `url("${url}")` } : undefined}
       aria-hidden="true"
     >
-      {url ? null : <span>{me ? 'You' : initialsOf(name)}</span>}
+      {!id ? <span>{me ? 'You' : initialsOf(name)}</span> : first ? null : <Portrait id={id} />}
     </span>
   )
 }

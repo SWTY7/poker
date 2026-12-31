@@ -1,0 +1,9 @@
+<!doctype html><meta charset=utf8><script type=importmap>{"imports":{"three":"/three/three.module.js"}}</script><body style="margin:0;background:#222"><script type=module>
+// ?j={"rooms":[..],"n":passes,"w":width}: one empty room per city.
+import * as THREE from 'three';import {buildRoom,LIGHT} from './room.js';import {renderAccum} from './accum.js'
+const J=JSON.parse(new URLSearchParams(location.search).get('j')),w=J.w||1600,h=Math.round(w*.64)
+const WALL={lisbon:'#4b6f63',prague:'#6b3f3a','cape-town':'#3f5f78','buenos-aires':'#2f5a45',macau:'#6a2f3a','monte-carlo':'#4a4f7a',singapore:'#2f6468','las-vegas':'#5b3a63',sydney:'#38586e'}
+for(const c of J.rooms){const S=new THREE.Scene();S.background=new THREE.Color('#0d0b0c');await buildRoom(S,{city:c,wall:WALL[c],cx:-.4,cy:1.0,cw:11.5,cityI:.66})
+ const cam=new THREE.PerspectiveCamera(50,w/h,.1,60);cam.position.set(0,.95,5);cam.lookAt(0,-.15,-.9)
+ const cv=await renderAccum({...LIGHT,scene:S,camera:cam,w,h,samples:J.n||24,exposure:1.5,aperture:.03,focus:5.4});cv.dataset.name=c+'.png';document.body.append(cv)}
+document.title='done'</script>

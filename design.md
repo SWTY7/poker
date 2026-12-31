@@ -1,4 +1,6 @@
-# Design: Quiet
+# Design: Quiet and First Seat
+
+Two looks, chosen in Settings. This page describes Quiet; what First Seat does differently is at the end.
 
 Your cards, the pot, one decision. Everything else waits until you ask for it.
 The target is `docs/picks/2026-12-30-new-design/` (`b.png`, `screens/b_*.jpg`, `src/b.html`); what was built is in `docs/screens/quiet/`.
@@ -24,7 +26,7 @@ Tokens live in `src/styles/quiet.css`. Use the variables; don't write colours in
 
 ## Cards and faces
 - Ivory face, large rank, standard suit shapes, red and near-black, a thin edge, no pattern. Same card in light and dark.
-- Portraits are drawn for this app (rendered from the mock-up's own character scene). Cities are flat drawings in code (`src/ui/city-art.ts`).
+- Portraits are plain flat drawings in code (`src/ui/Portrait.tsx`, who looks like what in `src/ui/cast.json`). Cities are flat drawings in code (`src/ui/city-art.ts`).
 
 ## The slider
 - Left to fold, right to raise, press to play. Moving it never plays anything.
@@ -33,7 +35,7 @@ Tokens live in `src/styles/quiet.css`. Use the variables; don't write colours in
 - Arithmetic in `src/ui/slider.ts` (tested), the control in `src/ui/Rail.tsx`. It works by touch, mouse, keyboard and screen reader.
 
 ## Light and dark
-- Follows the system; Settings has System, Light, Dark. No other themes.
+- Quiet follows the system; Settings has System, Light, Dark. First Seat has one set of colours.
 
 ## Rules
 - One clear action per screen, in green. The rest are quiet pills or text.
@@ -45,5 +47,15 @@ Tokens live in `src/styles/quiet.css`. Use the variables; don't write colours in
 - Motion only explains (a card dealt, the knob moving), and stops with reduced motion.
 - Check every change at 360, 390, 1194 and 1440 wide, light and dark.
 
+## First Seat
+You sit at the table and the others sit around it. The target is `a.png` in the same picks folder.
+- Colours in `src/styles/first-seat.css`, under `[data-look='first-seat']`: warm near-black, cream for the one clear action, brass for the raise. They replace Quiet's variables, so every other screen follows.
+- The people and the rooms are pictures made for this app (`scripts/first-seat/`). The table, cards and chips are drawn live from `src/ui/first/plan.ts` (tested), so they fit any screen. Each city has its room.
+- Fold and Call are buttons. The brass dial sets a raise and its middle plays it; turning never plays. All in asks for a second press.
+- The end of a hand stays in the room: the winner's tag turns cream and one banner says who won.
+- A folded person goes dark. On a phone the tag then shows only the name.
+- All the rules above hold here too.
+
 ## Picks
+- 2026-12-31, second look: A First Seat with 3D people, next to B Quiet with plain drawings (sunwoo).
 - 2026-12-31, whole app: B Quiet over A First Seat, C Broadcast, D Poster, E Tells, F Ink.

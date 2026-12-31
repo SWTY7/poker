@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ActionType } from '../poker/game-state'
+import { shareOf } from './first/turn'
 import { chips, potShare, railMarks, railModel, railStops, raiseTo, type RailInput, type RailMove } from './slider'
 
 /**
@@ -8,7 +9,7 @@ import { chips, potShare, railMarks, railModel, railStops, raiseTo, type RailInp
  */
 export const PRESS_GUARD_MS = 250
 /** After a play, the slider answers again only if the table refused it (a home game's server can). */
-const PLAYED_MS = 1500
+export const PLAYED_MS = 1500
 /** Below this width the slider uses its phone proportions. */
 const NARROW = 560
 const TICKS = 25
@@ -52,18 +53,6 @@ function measure(w: number, hasFold: boolean, raiseCount: number) {
   }
 }
 type Geometry = ReturnType<typeof measure>
-
-/** Where along the raise scale (0 to 1) a move sits. */
-function shareOf(move: RailMove, raises: RailMove[], max: number): number {
-  if (raises.length < 2 || move.allIn) return 1
-  const value = move.amount ?? max
-  let i = raises.findIndex((r) => (r.amount ?? max) >= value)
-  if (i <= 0) i = i === 0 ? 0 : raises.length - 1
-  if (i === 0) return 0
-  const lo = raises[i - 1].amount ?? max
-  const hi = raises[i].amount ?? max
-  return (i - 1 + (hi > lo ? (value - lo) / (hi - lo) : 1)) / (raises.length - 1)
-}
 
 /**
  * One slider for every decision: left to fold, right to raise, press to play.
@@ -121,7 +110,7 @@ export function Rail({ onAction, unit, ...input }: RailProps) {
   const centre = (m: RailMove): number => {
     if (m.zone === 'fold') return g.fold
     if (m.zone === 'base') return g.base
-    const tick = g.from + (g.to - g.from) * shareOf(m, raises, input.maxRaiseTo)
+    const tick = g.from + (g.to - g.from) * (raises.length < 2 ? 1 : shareOf(m, raises, input.maxRaiseTo))
     return Math.min(Math.max(tick, g.raiseMin), g.raiseMax)
   }
 
@@ -352,7 +341,7 @@ export function Rail({ onAction, unit, ...input }: RailProps) {
   )
 }
 
-function TypeAmount({
+export function TypeAmount({
   from,
   min,
   max,

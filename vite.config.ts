@@ -41,6 +41,8 @@ function serviceWorker(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [react(), serviceWorker()],
+  // Only the app: the pages in docs/ and scripts/ are not part of it.
+  optimizeDeps: { entries: ['index.html'] },
   test: {
     // Keep vitest defaults, and also skip stale agent worktrees under .claude/.
     exclude: [...configDefaults.exclude, '.claude/**', 'node_modules/**'],

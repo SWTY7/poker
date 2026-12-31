@@ -1,5 +1,15 @@
 # Plan
 
+## First Seat: the second look (2026-12-31, branch `claude/first-seat-look`)
+sunwoo wants two looks: A First Seat with 3D people, B Quiet with plain drawn faces. One session, no fan-out. Rules in `design.md`.
+- [x] Look switch in Settings
+- [x] 24 people and nine rooms rendered; plain drawn portraits for Quiet
+- [x] First Seat table, 2 to 10 players, brass dial, end of a hand
+- [ ] sunwoo looks at the table
+- [ ] World Tour, home and results in First Seat's own style (they have its colours already)
+- [ ] The home game's table in First Seat
+- [ ] Try it on real phones
+
 ## Quiet: a new design for the whole app (2026-12-31, branch `claude/quiet-design-ewc33d`)
 sunwoo picked B "Quiet" of six directions: one design, light and dark, old themes removed. One session, no fan-out. Rules in `design.md`.
 It replaces the older look work below: the "UI redesign" list, "Realistic table" Lane A and the table UI fixes are closed.

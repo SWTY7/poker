@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { loadMode, MODES, setMode, type ModeChoice } from '../game/settings'
+import { loadMode, LOOKS, MODES, setLook, setMode, useLook, type ModeChoice } from '../game/settings'
 import { readEnum, writeString } from '../utils/storage'
 import { Choice, Field, LinkRow, Page } from './parts'
 import { Sheet } from './Sheet'
@@ -7,23 +7,29 @@ import { Sheet } from './Sheet'
 const SPEEDS = ['slow', 'normal', 'fast'] as const
 
 export function SettingsScreen({ onResetProfile, onBack }: { onResetProfile: () => void; onBack: () => void }) {
+  const look = useLook()
   const [mode, setModeState] = useState<ModeChoice>(loadMode)
   const [speed, setSpeed] = useState(() => readEnum('poker.speed', SPEEDS, 'normal'))
   const [resetting, setResetting] = useState(false)
 
   return (
     <Page title="Settings" onBack={onBack}>
-      <Field label="Appearance">
-        <Choice
-          label="Appearance"
-          value={mode}
-          options={MODES}
-          onChange={(next) => {
-            setMode(next)
-            setModeState(next)
-          }}
-        />
+      <Field label="Look">
+        <Choice label="Look" value={look} options={LOOKS} onChange={setLook} />
       </Field>
+      {look === 'quiet' && (
+        <Field label="Appearance">
+          <Choice
+            label="Appearance"
+            value={mode}
+            options={MODES}
+            onChange={(next) => {
+              setMode(next)
+              setModeState(next)
+            }}
+          />
+        </Field>
+      )}
       <Field label="Table speed">
         <Choice
           label="Table speed"

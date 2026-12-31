@@ -1,5 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { applyMode, loadMode, LOOK_STORAGE_KEY, MODES, PAGE_COLOR, setMode } from '../../src/game/settings'
+import {
+  applyMode,
+  FIRST_SEAT_COLOR,
+  loadLook,
+  loadMode,
+  LOOK_STORAGE_KEY,
+  LOOKS,
+  MODES,
+  PAGE_COLOR,
+  setLook,
+  setMode,
+} from '../../src/game/settings'
 
 class MemoryStorage {
   private store = new Map<string, string>()
@@ -49,6 +60,33 @@ describe('light and dark', () => {
   })
 })
 
+describe('the two looks', () => {
+  it('is Quiet until you choose, and remembers each choice', () => {
+    expect(loadLook()).toBe('quiet')
+    for (const { id } of LOOKS) {
+      setLook(id)
+      expect(loadLook()).toBe(id)
+      expect(document.documentElement.dataset.look).toBe(id)
+    }
+  })
+
+  it('keeps light or dark for Quiet while First Seat is on', () => {
+    setMode('light')
+    setLook('first-seat')
+    expect(document.documentElement.dataset.mode).toBe('dark')
+    expect(meta.content).toBe(FIRST_SEAT_COLOR)
+    setLook('quiet')
+    expect(loadMode()).toBe('light')
+    expect(document.documentElement.dataset.mode).toBe('light')
+  })
+
+  it('reads a save from before there were two looks', () => {
+    localStorage.setItem(LOOK_STORAGE_KEY, JSON.stringify({ design: 'quiet', mode: 'dark' }))
+    expect(loadLook()).toBe('quiet')
+    expect(loadMode()).toBe('dark')
+  })
+})
+
 describe('settings saved before Quiet', () => {
   const old: Record<string, string> = {
     'Classic, dark': JSON.stringify({ theme: 'classic', mode: 'dark' }),
@@ -65,6 +103,7 @@ describe('settings saved before Quiet', () => {
       localStorage.setItem(LOOK_STORAGE_KEY, saved)
       localStorage.setItem('poker.theme', 'cardroom')
       expect(loadMode()).toBe('system')
+      expect(loadLook()).toBe('quiet')
       expect(() => applyMode(loadMode())).not.toThrow()
       expect(localStorage.getItem(LOOK_STORAGE_KEY)).toBe(saved)
     })

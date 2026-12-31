@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ActionType, GameState } from '../poker/game-state'
 import { getLegalActions, maxRaiseTargetAmount, minRaiseTargetAmount } from '../poker/betting'
+import type { PlayerState } from '../poker/player'
 import { totalPot } from '../poker/pot'
 import { positionLabels, POSITION_NAMES } from '../poker/position'
 import { cardToString } from '../poker/card'
@@ -11,6 +12,7 @@ import type { HandRecord } from '../review/log'
 import { reviewHand } from '../review/hand-review'
 import type { ReadLine } from '../review/table-read'
 import { PRO } from '../ai/psychology/profile'
+import { useLook } from '../game/settings'
 import { ordinal } from '../utils/format'
 import { readEnum, writeString } from '../utils/storage'
 import { lastActionThisStreet } from './street-action'
@@ -18,12 +20,14 @@ import type { Hint, SessionStats, Speed } from './useHoldemGame'
 import { HandEnd } from './HandEnd'
 import { asChips, ChevronDown, Choice, Field, LinkRow, signedChips, Toggle } from './parts'
 import { chips } from './slider'
+import { Dial } from './first/Dial'
+import { Room } from './first/Room'
 import { Rail } from './Rail'
 import { handOutcome } from './result'
 import { announce, sayLine } from './say'
 import { Sheet } from './Sheet'
 import { HistorySheet, LeaveSheet, PositionsSheet, ReviewSheet, YourHandSheet } from './sheets'
-import { Stage, type StageSeat, type View } from './Stage'
+import { Stage, type StageHero, type StageSeat, type View } from './Stage'
 
 /** How long the board and the shown cards stay before the result takes over. */
 export const SHOWDOWN_MS = 1100
@@ -91,6 +95,7 @@ export function Table(props: TableProps) {
   const { state, isSolo, isHumanTurn, needsReveal, dealingStreet, paused, isSpectating, canStartHand, tournament } = props
   const { onNextHand, onSkipToEnd, onSkipToMyTurn, onSetPaused, onStep } = props
 
+  const first = useLook() === 'first-seat'
   const [view, setViewState] = useState<View>(() => readEnum('poker.view', ['hand', 'table'] as const, 'hand'))
   const setView = (next: View) => {
     setViewState(next)
@@ -255,16 +260,54 @@ export function Table(props: TableProps) {
           blindsUp: blinds.rose,
         })
 
-  const ended = settled && outcome && view === 'hand'
+  const spot = `${state.handNumber}:${state.actionHistory.length}`
+  const decision = (me: PlayerState) => ({
+    legalActions: getLegalActions(state, me.id),
+    toCall,
+    minRaiseTo: minRaiseTargetAmount(state),
+    maxRaiseTo: maxRaiseTargetAmount(state, me.id),
+    stack: me.stack,
+    pot: totalPot(state.players),
+    step: Math.max(1, Math.round(state.config.bigBlind / 2)),
+    canBeCalled: state.players.some((p) => p.id !== me.id && !p.folded && !p.isAllIn && !p.isEliminated),
+    onAction: props.onAction,
+  })
+
+  const short = first || view === 'table'
+  const hero: StageHero | null = heroPlayer
+    ? {
+        name: isSolo ? 'You' : heroPlayer.name,
+        cards: me ? (me.isEliminated && me.holeCards.length === 0 ? null : me.holeCards) : 'back',
+        label: heroPlayer.isEliminated
+          ? short
+            ? 'Out'
+            : 'You’re out'
+          : heroPlayer.isAllIn && !over
+            ? 'All in'
+            : short
+              ? chips(heroPlayer.stack)
+              : `${isSolo ? 'You have' : `${heroPlayer.name} has`} ${chips(heroPlayer.stack)}`,
+        bet: over ? 0 : heroPlayer.betThisStreet,
+        dim: heroPlayer.folded,
+        dealer: heroPlayer.id === dealerId,
+        extras,
+      }
+    : null
+
+  const ended = !first && settled && outcome && view === 'hand'
 
   return (
-    <div className="table" data-view={view} data-end={ended ? '' : undefined}>
+    <div className="table" data-view={first ? undefined : view} data-first={first || undefined} data-end={ended ? '' : undefined}>
       <header className="table-top">
         <button type="button" className="place" aria-haspopup="dialog" onClick={() => show('menu')}>
           {props.place}
           <ChevronDown />
         </button>
-        <Choice label="View" value={view} options={VIEWS} onChange={setView} />
+        {first ? (
+          extras && <div className="fs-extras">{extras}</div>
+        ) : (
+          <Choice label="View" value={view} options={VIEWS} onChange={setView} />
+        )}
       </header>
 
       <main
@@ -276,6 +319,8 @@ export function Table(props: TableProps) {
       >
         {ended ? (
           <HandEnd outcome={outcome} board={state.communityCards} people={people} mine={me?.holeCards} />
+        ) : first ? (
+          <Room place={props.place} say={say} board={state.communityCards} pot={pot} seats={seats} hero={hero} />
         ) : (
           <Stage
             view={view}
@@ -283,27 +328,7 @@ export function Table(props: TableProps) {
             board={state.communityCards}
             pot={`Pot ${chips(pot)}`}
             seats={seats}
-            hero={
-              heroPlayer
-                ? {
-                    name: isSolo ? 'You' : heroPlayer.name,
-                    cards: me ? (me.isEliminated && me.holeCards.length === 0 ? null : me.holeCards) : 'back',
-                    label: heroPlayer.isEliminated
-                      ? view === 'table'
-                        ? 'Out'
-                        : 'You’re out'
-                      : heroPlayer.isAllIn && !over
-                        ? 'All in'
-                        : view === 'table'
-                          ? chips(heroPlayer.stack)
-                          : `${isSolo ? 'You have' : `${heroPlayer.name} has`} ${chips(heroPlayer.stack)}`,
-                    bet: over ? 0 : heroPlayer.betThisStreet,
-                    dim: heroPlayer.folded,
-                    dealer: heroPlayer.id === dealerId,
-                    extras,
-                  }
-                : null
-            }
+            hero={hero}
           />
         )}
       </main>
@@ -335,7 +360,7 @@ export function Table(props: TableProps) {
           </div>
         ) : over ? (
           <div className="foot-end" key="end">
-            <p>
+            <p className="foot-standing">
               {me && (
                 <>
                   <strong>
@@ -359,19 +384,11 @@ export function Table(props: TableProps) {
             </button>
           </div>
         ) : isHumanTurn && me ? (
-          <Rail
-            key={`${state.handNumber}:${state.actionHistory.length}`}
-            legalActions={getLegalActions(state, me.id)}
-            toCall={toCall}
-            minRaiseTo={minRaiseTargetAmount(state)}
-            maxRaiseTo={maxRaiseTargetAmount(state, me.id)}
-            stack={me.stack}
-            pot={totalPot(state.players)}
-            step={Math.max(1, Math.round(state.config.bigBlind / 2))}
-            unit={state.config.bigBlind}
-            canBeCalled={state.players.some((p) => p.id !== me.id && !p.folded && !p.isAllIn && !p.isEliminated)}
-            onAction={props.onAction}
-          />
+          first ? (
+            <Dial key={spot} {...decision(me)} />
+          ) : (
+            <Rail key={spot} unit={state.config.bigBlind} {...decision(me)} />
+          )
         ) : needsReveal && current ? (
           <div className="foot-wait" key={`pass-${current.id}`}>
             <button type="button" className="btn-go btn-big" onClick={props.onRevealCurrentPlayer}>

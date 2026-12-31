@@ -16,14 +16,17 @@
     />
     <title>Poker</title>
     <script>
-      // Light or dark before the first paint; the same rule as src/game/settings.ts.
+      // The look, and light or dark, before the first paint; the same rule as src/game/settings.ts.
       try {
         var l = JSON.parse(localStorage.getItem('poker.look'));
       } catch (e) {}
       var m = l && l.design === 'quiet' ? l.mode : 'system';
       if (m !== 'light' && m !== 'dark') m = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      var f = l && l.design === 'quiet' && l.look === 'first-seat';
+      if (f) m = 'dark';
       document.documentElement.dataset.mode = m;
-      document.querySelector('meta[name="theme-color"]').content = m === 'dark' ? '#141517' : '#fbfbfa';
+      document.documentElement.dataset.look = f ? 'first-seat' : 'quiet';
+      document.querySelector('meta[name="theme-color"]').content = f ? '#120c0a' : m === 'dark' ? '#141517' : '#fbfbfa';
     </script>
   </head>
   <body>

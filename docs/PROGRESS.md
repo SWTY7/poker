@@ -92,8 +92,9 @@ onto joining, and one table screen serves everyone, with the dealer's controls o
 
 ## Look and settings
 
-One design, Quiet (`design.md`), in light and dark. `game/settings.ts` saves the choice (System, Light or Dark) as
-`{design: 'quiet', mode}` under `poker.look`; saves from the old themes are ignored (tested). `data-mode` on
+Two looks (`design.md`): Quiet, in light and dark, and First Seat, a room with 3D people (`src/ui/first/`,
+`first-seat.css`; pictures made by `scripts/first-seat/`). `game/settings.ts` saves the choice as
+`{design: 'quiet', mode, look}` under `poker.look`; saves from the old themes are ignored (tested). `data-mode` on
 `<html>` is set before first paint by an inline script in `index.html` and follows the system while the choice is
 System. Styles: `quiet.css` (tokens and shared parts), `table.css`, `screens.css`, `fonts.css` (Inter variable, one
 file). The old Classic and Realistic themes were removed on 2026-12-31.
