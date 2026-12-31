@@ -73,7 +73,7 @@ export function TournamentResults({ outcome, onDone }: TournamentResultsProps) {
                 return (
                   <li key={s.playerId} className="row">
                     <span className="results-at num">{s.position}</span>
-                    <Face name={name} bot={!me} me={me} />
+                    <Face name={name} me={me} />
                     <span className="row-main">{me ? 'You' : name}</span>
                     {paid > 0 && <span className="row-end num">{money(paid)}</span>}
                   </li>

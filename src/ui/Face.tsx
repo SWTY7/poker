@@ -1,33 +1,4 @@
-const FILES = import.meta.glob<string>('../assets/faces/*.webp', {
-  eager: true,
-  query: '?no-inline',
-  import: 'default',
-})
-
-const BY_NAME = new Map(
-  Object.entries(FILES).map(([path, url]) => [path.replace(/^.*\/|\.webp$/g, ''), url] as const),
-)
-
-/** The regulars at the cash tables keep their names and borrow a portrait. */
-const STAND_IN: Record<string, string> = {
-  chip: 'gus',
-  chris: 'sam',
-  darla: 'dee',
-  holly: 'kit',
-  scarlet: 'pia',
-  sparky: 'max',
-  connie: 'bea',
-  lars: 'otto',
-  nova: 'nadia',
-}
-
-/** The portrait for a bot's name, or undefined for people. */
-export function portraitOf(name: string): string | undefined {
-  const key = name.toLowerCase()
-  return BY_NAME.get(STAND_IN[key] ?? key)
-}
-
-/** What stands in for a portrait: "You", a player's number, or initials. */
+/** What a player's circle says: "You", a player's number, or initials. */
 export function initialsOf(name: string): string {
   if (name === 'You') return name
   const numbered = /^Player (\d+)$/.exec(name)
@@ -38,18 +9,15 @@ export function initialsOf(name: string): string {
 }
 
 /**
- * A player's round picture, sized by `--face`. Always next to the name, so it
- * is hidden from screen readers. Bots have a portrait; people get initials.
+ * A player's circle with their letter, sized by `--face`. Always next to the
+ * name, so it is hidden from screen readers.
  */
-export function Face({ name, bot = true, me = false }: { name: string; bot?: boolean; me?: boolean }) {
-  const url = bot ? portraitOf(name) : undefined
+export function Face({ name, me = false }: { name: string; me?: boolean }) {
+  const text = me ? 'You' : initialsOf(name)
+  const size = [...text].length === 1 ? ' face-letter' : ''
   return (
-    <span
-      className={`face${url ? '' : ' face-initials'}${me || name === 'You' ? ' face-me' : ''}`}
-      style={url ? { backgroundImage: `url("${url}")` } : undefined}
-      aria-hidden="true"
-    >
-      {url ? null : <span>{me ? 'You' : initialsOf(name)}</span>}
+    <span className={`face${size}${me || name === 'You' ? ' face-me' : ''}`} aria-hidden="true">
+      <span>{text}</span>
     </span>
   )
 }

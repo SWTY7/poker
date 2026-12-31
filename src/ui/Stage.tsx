@@ -10,8 +10,6 @@ export type View = 'hand' | 'table'
 export interface StageSeat {
   id: string
   name: string
-  /** A person, so initials instead of a portrait. */
-  human?: boolean
   stack: number
   /** In front of them this round. */
   bet: number
@@ -46,8 +44,6 @@ interface StageProps {
   hero: StageHero | null
   seats: StageSeat[]
   children?: ReactNode
-  /** Everyone is a person, so the line on top shows initials. */
-  human?: boolean
 }
 
 /** How many seats go up the left side, across the top and down the right, on a tall screen. */
@@ -94,7 +90,7 @@ function seatAngles(n: number): number[] {
  * puts everyone around it. Purely presentational: the solo table and the home
  * game both fill it.
  */
-export function Stage({ view, say, board, pot, hero, seats, children, human }: StageProps) {
+export function Stage({ view, say, board, pot, hero, seats, children }: StageProps) {
   const heroCards = hero && (
     <div className={`hero${hero.dim ? ' hero-dim' : ''}`}>
       {hero.cards === 'back' ? (
@@ -115,7 +111,7 @@ export function Stage({ view, say, board, pot, hero, seats, children, human }: S
 
   const line = (
     <div className={`say${say.text.length > 17 ? ' say-long' : ''}`} key={say.text}>
-      {say.who && <Face name={say.who.name} bot={!human} />}
+      {say.who && <Face name={say.who.name} />}
       <span>{say.text}</span>
     </div>
   )
@@ -183,7 +179,7 @@ export function Stage({ view, say, board, pot, hero, seats, children, human }: S
               }
             >
               <span className="seat-face">
-                <Face name={s.name} bot={!s.human} />
+                <Face name={s.name} />
                 {s.dealer && (
                   <span className="dealer" role="img" aria-label="Dealer" title="Dealer">
                     D

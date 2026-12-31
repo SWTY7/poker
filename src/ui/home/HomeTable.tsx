@@ -129,7 +129,6 @@ export function HomeTable(props: HomeTableProps) {
   const actor = view?.phase === 'betting' ? view.players[view.currentPlayerIndex] : undefined
   const mine = view && actor && actor.id === myId ? options(view, actor.id) : null
   const busted = me !== undefined && between && (me.isEliminated || me.stack === 0)
-  const people = useMemo(() => new Set(view?.players.map((p) => p.id)), [view])
 
   const openInvite = () => {
     props.onInviteOpen?.()
@@ -199,7 +198,7 @@ export function HomeTable(props: HomeTableProps) {
                     })
                   }
                 >
-                  <Face name={nameOf(id)} bot={false} />
+                  <Face name={nameOf(id)} />
                   {nameOf(id)}
                 </button>
               ))}
@@ -226,7 +225,6 @@ export function HomeTable(props: HomeTableProps) {
       return {
         id: p.id,
         name: p.name,
-        human: true,
         stack: p.stack,
         bet: over ? 0 : p.betThisStreet,
         note: did === 'Check' ? 'Checks' : undefined,
@@ -263,12 +261,11 @@ export function HomeTable(props: HomeTableProps) {
               })
     main =
       look === 'hand' && outcome && outcome.rows.length > 0 ? (
-        <HandEnd outcome={outcome} board={view.board} people={people} />
+        <HandEnd outcome={outcome} board={view.board} />
       ) : (
         <Stage
           view={look}
           say={line}
-          human
           board={online ? view.board : null}
           pot={`Pot ${chips(over ? view.lastResults.reduce((s, r) => s + r.potAmount, 0) : potTotal(view))}`}
           seats={seats}
@@ -551,7 +548,7 @@ function Gathering({
       <ul className="gather-who">
         {view.players.map((p) => (
           <li key={p.id} className={view.connected.includes(p.id) ? undefined : 'gather-away'}>
-            <Face name={p.name} bot={false} me={p.id === myId} />
+            <Face name={p.name} me={p.id === myId} />
             <span>{p.id === myId ? 'You' : p.name}</span>
           </li>
         ))}
@@ -604,7 +601,7 @@ function Players({ view, myId, editing, send }: { view: TableView; myId: string 
     <ul className="players">
       {view.players.map((p, i) => (
         <li key={p.id} className="row">
-          <Face name={p.name} bot={false} me={p.id === myId} />
+          <Face name={p.name} me={p.id === myId} />
           <span className="row-main">
             {p.name}
             <small className="num">

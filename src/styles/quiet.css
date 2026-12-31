@@ -425,11 +425,16 @@ small {
   width: var(--face, 60px);
   height: var(--face, 60px);
   border-radius: 50%;
-  background: var(--face-bg) center bottom / cover no-repeat;
+  background: var(--face-bg);
   font-size: calc(var(--face, 60px) * 0.32);
   font-weight: 650;
   color: var(--soft);
+  letter-spacing: 0;
+  line-height: 1;
   overflow: hidden;
+}
+.face-letter {
+  font-size: calc(var(--face, 60px) * 0.42);
 }
 .face-me {
   background: var(--green);
