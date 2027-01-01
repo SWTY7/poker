@@ -43,7 +43,7 @@ export function TableSeating({ seats, rivals, title, detail, city, onSit, onBack
         <ul className="seating">
           {seats.map((seat) => (
             <li key={seat.name} className="row">
-              <Face name={seat.name} bot />
+              <Face name={seat.name} />
               <span className="row-main">
                 {seat.name}
                 <small>{noteOn(seat, rivals)}</small>

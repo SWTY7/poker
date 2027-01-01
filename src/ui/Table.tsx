@@ -108,7 +108,6 @@ export function Table(props: TableProps) {
   const current = state.handInProgress ? state.players[state.currentPlayerIndex] : undefined
   const positions = positionLabels(state)
   const dealerId = state.players[state.dealerIndex]?.id
-  const people = useMemo(() => new Set(props.humanIds), [props.humanIds])
   // The one person playing is "You"; around a shared device everyone keeps their name.
   const youId = isSolo ? (props.humanIds[0] ?? null) : null
 
@@ -203,7 +202,6 @@ export function Table(props: TableProps) {
       return {
         id: p.id,
         name: p.name,
-        human: people.has(p.id),
         stack: p.stack,
         bet: over ? 0 : p.betThisStreet,
         note: did === 'Check' ? 'Checks' : undefined,
@@ -275,7 +273,7 @@ export function Table(props: TableProps) {
         }}
       >
         {ended ? (
-          <HandEnd outcome={outcome} board={state.communityCards} people={people} mine={me?.holeCards} />
+          <HandEnd outcome={outcome} board={state.communityCards} mine={me?.holeCards} />
         ) : (
           <Stage
             view={view}

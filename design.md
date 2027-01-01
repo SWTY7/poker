@@ -24,7 +24,7 @@ Tokens live in `src/styles/quiet.css`. Use the variables; don't write colours in
 
 ## Cards and faces
 - Ivory face, large rank, standard suit shapes, red and near-black, a thin edge, no pattern. Same card in light and dark.
-- Portraits are drawn for this app (rendered from the mock-up's own character scene). Cities are flat drawings in code (`src/ui/city-art.ts`).
+- A player is a plain circle with their letter; you are "You" in green. No portraits. Cities are flat drawings in code (`src/ui/city-art.ts`).
 
 ## The slider
 - Left to fold, right to raise, press to play. Moving it never plays anything.
@@ -47,3 +47,4 @@ Tokens live in `src/styles/quiet.css`. Use the variables; don't write colours in
 
 ## Picks
 - 2026-12-31, whole app: B Quiet over A First Seat, C Broadcast, D Poster, E Tells, F Ink.
+- 2027-01-01, players: a letter in a circle over the 3D portraits. Sunwoo: "just remove the 3d people profile. Just a letter or something".

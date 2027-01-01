@@ -23,13 +23,10 @@ export function CardWord({ card }: { card: PlayingCard }) {
 export function HandEnd({
   outcome,
   board,
-  people,
   mine = [],
 }: {
   outcome: HandOutcome
   board: PlayingCard[]
-  /** Names that belong to people, who have no portrait. */
-  people: Set<string>
   /** Your own cards, shown when nobody had to show theirs. */
   mine?: PlayingCard[]
 }) {
@@ -55,7 +52,7 @@ export function HandEnd({
         <ol className="end-rows">
           {outcome.rows.map((r) => (
             <li key={r.id} className={r.won > 0 ? 'end-won' : 'end-lost'}>
-              <Face name={r.name} bot={!people.has(r.id)} me={r.name === 'You'} />
+              <Face name={r.name} me={r.name === 'You'} />
               <span className="end-name">
                 <strong>{r.title}</strong>
                 <span className="muted">
