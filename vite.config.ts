@@ -43,6 +43,6 @@ export default defineConfig({
   plugins: [react(), serviceWorker()],
   test: {
     // Keep vitest defaults, and also skip stale agent worktrees under .claude/.
-    exclude: [...configDefaults.exclude, '.claude/**', 'node_modules/**'],
+    exclude: [...configDefaults.exclude, '.claude/**', 'bench-main/**', 'node_modules/**'],
   },
 })
