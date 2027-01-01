@@ -8,6 +8,7 @@ import { PsychBot, firstAnswer, type Fundamentals } from '../ai/psychology/psych
 import { OpponentModel, actionContext, showdownOf } from '../ai/psychology/opponent-model'
 import { CAST, PRO, randomizeProfile } from '../ai/psychology/profile'
 import { risingBlinds } from '../game/blinds'
+import { profileAtStrength, type TableStrength } from '../game/table-strength'
 import { blindLevel, levelForHandsCompleted, type TournamentStructure } from '../game/tournament'
 import type { RivalSession } from '../game/rivals'
 import { createRng, shuffle } from '../utils/random'
@@ -15,6 +16,7 @@ import { readEnum, writeString } from '../utils/storage'
 import { HandLogger, appendHand, mixByKind, type HandRecord } from '../review/log'
 import { describeMix, describeMove } from '../review/hand-review'
 import { describeRead } from '../review/table-read'
+import { keepTrying, type Load } from './keep-trying'
 
 const BOT_NAMES = ['Chip', 'Chris', 'Darla', 'Holly', 'Scarlet', 'Sparky', 'Connie', 'Lars', 'Nova']
 
@@ -54,6 +56,8 @@ export interface GameConfigOptions {
   tournament?: { structure: TournamentStructure }
   /** Quick play: the blinds go up after this many hands (game/blinds.ts). 0 or absent, they stay as they are. */
   handsPerLevel?: number
+  /** Quick play and cash: how well the bots play (game/table-strength.ts). Absent, as well as they can. */
+  strength?: TableStrength
   /**
    * Career: who sits in the bot seats and what they remember of you
    * (game/rivals.ts). Absent, every bot seat is a fresh random character.
@@ -150,7 +154,8 @@ function buildTable(options: GameConfigOptions): {
 
   players.slice(humanCount).forEach((p, i) => {
     const bot = new PsychBot(
-      cast?.[i]?.profile ?? randomizeProfile(archetypes[i % archetypes.length], tableRng),
+      cast?.[i]?.profile ??
+        profileAtStrength(randomizeProfile(archetypes[i % archetypes.length], tableRng), options.strength ?? 'hard'),
       options.startingStack,
       createRng(),
       opponentModel,
@@ -303,24 +308,33 @@ export function useHoldemGame(options: GameConfigOptions) {
    * didn't ship) the blueprints get their turn. One of each is shared by the
    * whole table. How much each bot then leans on the answer is its own
    * profile's discipline — see psych-bot.ts.
+   *
+   * A file that doesn't arrive is asked for again until it does or the table
+   * closes (keep-trying.ts), so a bad moment on the network costs a few hands
+   * of instinct rather than the whole game.
    */
   useEffect(() => {
     if (bots.length === 0) return
 
-    let cancelled = false
+    const table = new AbortController()
+    const get = async <T,>(load: Load<T>): Promise<T> => {
+      const file = await keepTrying(load, table.signal)
+      // Null only once the table has closed, and then nothing below is wanted.
+      return file ?? new Promise<T>(() => undefined)
+    }
     const preflopFiles = import.meta.glob<{ default: unknown }>('../gto/holdem/preflop-*max-*.json')
     void Promise.all([
-      import('../gto/holdem/blueprint-set'),
-      import('../gto/holdem/preflop-multiway-bot'),
+      get(() => import('../gto/holdem/blueprint-set')),
+      get(() => import('../gto/holdem/preflop-multiway-bot')),
       Promise.all([
-        import('../gto/holdem/blueprint-10.json'),
-        import('../gto/holdem/blueprint-20.json'),
-        import('../gto/holdem/blueprint-40.json'),
-        import('../gto/holdem/blueprint-75.json'),
+        get(() => import('../gto/holdem/blueprint-10.json')),
+        get(() => import('../gto/holdem/blueprint-20.json')),
+        get(() => import('../gto/holdem/blueprint-40.json')),
+        get(() => import('../gto/holdem/blueprint-75.json')),
       ]),
-      Promise.all(Object.values(preflopFiles).map((load) => load())),
+      Promise.all(Object.values(preflopFiles).map(get)),
     ]).then(([blueprints, preflop, blueprintFiles, preflopBooks]) => {
-      if (cancelled) return
+      if (table.signal.aborted) return
       const headsUp = new blueprints.BlueprintSetBot(
         blueprintFiles.map((f) => f.default as never),
         { rng: createRng() },
@@ -331,9 +345,7 @@ export function useHoldemGame(options: GameConfigOptions) {
       solvedRef.current = solved
       setSolveReady(true)
     })
-    return () => {
-      cancelled = true
-    }
+    return () => table.abort()
   }, [bots])
 
   /**
