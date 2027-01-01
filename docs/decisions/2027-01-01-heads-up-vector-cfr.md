@@ -110,6 +110,8 @@ The gain of the 20 bb file is at 20 bb and deeper; at 16 to 18 bb there is no cl
 
 Real bots, 280 tables, 14,000 pairs: **−4.70 ± 3.08** (−1.5 standard errors, lower bound −9.76). That is inside the two standard errors the rule allows, so it passes. It is not a gain: the best guess is slightly worse, and the test cannot tell that from no difference. By character (40 tables each): Marlowe +1.7 ± 7.1, Vera −5.5 ± 9.5, Rex −4.7 ± 10.1, Iris −10.3 ± 10.1, Dorothy −4.4 ± 4.9, Bunny −2.2 ± 5.6, Ambrose −7.5 ± 8.7.
 
+Extra run, written down before it was started and **not a gate**: 840 more tables (42,000 pairs) of the same real-bot test on fresh deals from 1,233,000,000, in processor time left over while 40 bb trains. It is there to tell a small loss from no difference. The verdict stays with the locked rule whatever it shows; the result is for sunwoo's decision on 20 bb.
+
 Reading: 40 sample deals in both seatings. Some loose bluffs and calls from both sets, nothing absurd from the new one. Then a count over 8,000 more deals in both seatings (16,000 hands, seeds from 1,240,001,000 and 1,240,006,000):
 
 | Of about 54,000 decisions each | New | Today |
