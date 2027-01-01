@@ -71,6 +71,10 @@ Trained 3,320 iterations in 1,612 s (one process, two others running).
 
 Reading: 40 sample deals, each with the new set on the button and then in the big blind. No absurd pattern in the new set. Two loose calls with little led to a count over 800 more deals (seeds from 1,241,000,040, both seatings): river calls with at most 25% equity against a random hand, 8 new and 8 today; all-ins with at most 35%, 57 new and 70 today; postflop folds with at least 80%, 0 new and 1 today; calls of 3 bb or more with at most 40%, 98 new and 74 today. The last is somewhat looser, the others are not worse.
 
+Real bots, 280 tables, 14,000 pairs: **+0.42 ± 2.15**. Not weaker, so it passes, but the gain between the bare strategies does not show in the bots people play. By character (40 tables each): Marlowe −2.4 ± 6.8, Vera −2.6 ± 6.2, Rex −12.3 ± 4.8, Iris +17.4 ± 5.7, Dorothy −2.2 ± 4.2, Bunny +6.0 ± 5.1, Ambrose −0.9 ± 6.0. Rex (−2.6 standard errors) and Iris (+3.1) stand out; the rule judges the total. Folds with at least 80% equity: 22 new, 31 today, of about 94,000 decisions each.
+
+File: 506,214 bytes, was 524,376 (−3.5%). **Verdict: passes, ships.**
+
 ## r6c at 20 bb
 
 Against today's file: +19.61 ± 4.20, lower bound +12.71 (not a gate).
