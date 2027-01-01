@@ -40,6 +40,8 @@ const PAIRS_PER_TABLE = 50
 const DEPTHS = [10, 20, 40, 75]
 
 interface Seat {
+  /** Stays with the bot when the two swap seats: the reads are kept per id, as in the game. */
+  id: string
   agent: Agent
   /** Real bots only: what they fold and shove with. */
   tally?: Tally
@@ -102,7 +104,7 @@ function playHand(
   log?: (line: string) => void,
   names = ['NEW', 'old'],
 ): number {
-  const players = seats.map((_, i) => ({ id: `p${i}`, name: `P${i}`, stack }))
+  const players = seats.map(({ id }) => ({ id, name: id, stack }))
   const engine = new HoldemEngine(players, { smallBlind: BIG_BLIND / 2, bigBlind: BIG_BLIND, ante: 0 }, createRng(seed))
   engine.startHand()
   let street = ''
@@ -168,11 +170,12 @@ function h2h(args: string[]): void {
   const depth = Number(args[6] ?? fileA.options.stack)
   for (let block = 0; block * BLOCK < pairs; block++) {
     if (!mine(block)) continue
-    const bot = (file: BlueprintFile): Seat => ({
+    const bot = (id: string, file: BlueprintFile): Seat => ({
+      id,
       agent: new BlueprintBot(file, { fallback: new HeuristicBot(createRng(9 + block)), rng: createRng(9 + block) }),
     })
-    const a = bot(fileA)
-    const b = bot(fileB)
+    const a = bot('a', fileA)
+    const b = bot('b', fileB)
     const diffs: number[] = []
     for (let i = block * BLOCK; i < Math.min(pairs, (block + 1) * BLOCK); i++) {
       diffs.push(playHand([b, a], depth * BIG_BLIND, first + i) - playHand([a, b], depth * BIG_BLIND, first + i))
@@ -200,13 +203,13 @@ function seatTable(sets: ReturnType<typeof loadSets>, first: number, table: numb
   const archetype = CAST[table % CAST.length]
   const profile = randomizeProfile(archetype, createRng(first + 500_000 + table))
   const model = new OpponentModel()
-  const seat = (fundamentals: Fundamentals, rngSeed: number): Seat => {
+  const seat = (id: string, fundamentals: Fundamentals, rngSeed: number): Seat => {
     const agent = new PsychBot(profile, sets.depth * BIG_BLIND, createRng(rngSeed), model)
     agent.useFundamentals(fundamentals)
-    return { agent, tally: emptyTally() }
+    return { id, agent, tally: emptyTally() }
   }
-  const b = seat(sets.b, first + 600_000 + table)
-  const a = seat(sets.a, first + 700_000 + table)
+  const b = seat('b', sets.b, first + 600_000 + table)
+  const a = seat('a', sets.a, first + 700_000 + table)
   return { a, b, model, name: archetype.name }
 }
 
