@@ -17,6 +17,7 @@ import {
   tourStatus,
   type TourData,
 } from '../../src/game/tour'
+import { KEEN } from '../../src/ai/psychology/habits'
 import { ROSTER, rivalProfile } from '../../src/game/rivals'
 import { STRUCTURES } from '../../src/game/tournament'
 import { createRng } from '../../src/utils/random'
@@ -43,6 +44,12 @@ describe('the cities', () => {
       expect(CITIES[i].level).toBeGreaterThanOrEqual(CITIES[i - 1].level)
       expect(CITIES[i].habits).toBeLessThan(CITIES[i - 1].habits)
     }
+  })
+
+  it('start with the one room that is keener than usual to see cards, and it reaches every seat there', () => {
+    expect(CITIES.filter((c) => c.curiosity).map((c) => c.id)).toEqual(['lisbon'])
+    for (const seat of planEvent('lisbon', createRng(5))) expect(seat.profile.curiosity).toEqual(KEEN)
+    for (const seat of planEvent('prague', createRng(5))) expect(seat.profile).not.toHaveProperty('curiosity')
   })
 })
 

@@ -105,7 +105,10 @@ Numbers and method: `docs/combined-bot.md`, "A full table". Choices waiting for 
 - [x] Sample hands read; absurd shoves fixed
 - [x] Bets over the pot after the flop now have a solved answer (found because the first final measurement missed its duplicate target)
 - [x] Second final measurement on fresh deals: *ABC* −6.8 ± 1.6 bb/100 in the last three cities (old bots +33.6 ± 5.6); new against old Sydney +24.1 ± 3.6
-- [ ] Open: Lisbon came out harder than Prague for *ABC*; reads of an opponent only adjust the solve heads-up
+- [x] Lisbon softened: *ABC* +114.6 ± 7.5 there, +53.8 ± 5.6 in Prague (2026-12-31, new deals)
+- [x] Easy or hard for Quick Play and cash tables, without the screen (`src/game/table-strength.ts`)
+- [ ] Screen for the easy or hard choice (the new interface is in; no button yet)
+- [ ] Open: reads of an opponent only adjust the solve heads-up
 - [ ] sunwoo reviews the PR and the proposed decisions
 - [ ] Not started: a better heads-up blueprint (the vector CFR+ result in the RSI section), which needs its own PR
 

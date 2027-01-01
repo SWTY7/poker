@@ -1,4 +1,5 @@
 import { CAST, randomizeProfile, type PsychProfile } from '../ai/psychology/profile'
+import { KEEN, type Curiosity } from '../ai/psychology/habits'
 import { STRUCTURES, prizesForField, type TournamentStructure } from './tournament'
 import { ROSTER, WALK_IN_NAMES, rivalProfile, type Rival, type SeatPlan } from './rivals'
 import { shuffle, type Rng } from '../utils/random'
@@ -43,12 +44,14 @@ export interface City {
   discipline: number
   /** How casually the room plays, 1 a friendly game and 0 none of it (ai/psychology/habits.ts). */
   habits: number
+  /** How badly the room wants to see the next card, where that is more than usual (ai/psychology/habits.ts). */
+  curiosity?: Curiosity
   /** Added to every seat's reasoning depth. */
   level: number
 }
 
 export const CITIES: readonly City[] = [
-  { id: 'lisbon', city: 'Lisbon', room: 'Tagus Card Room', country: 'Portugal', buyIn: 100, overlay: 1.6, structure: 'sit-and-go', rivals: ['pia', 'tomas', 'hal', 'wes'], discipline: 0, habits: 1, level: 0 },
+  { id: 'lisbon', city: 'Lisbon', room: 'Tagus Card Room', country: 'Portugal', buyIn: 100, overlay: 1.6, structure: 'sit-and-go', rivals: ['pia', 'tomas', 'hal', 'wes'], discipline: 0, habits: 1, curiosity: KEEN, level: 0 },
   { id: 'prague', city: 'Prague', room: 'Golden Lantern Club', country: 'Czechia', buyIn: 250, overlay: 1.55, structure: 'sit-and-go', rivals: ['lina', 'hal', 'pia', 'eli'], discipline: 0.12, habits: 0.92, level: 0 },
   { id: 'cape-town', city: 'Cape Town', room: 'Table Mountain Salon', country: 'South Africa', buyIn: 500, overlay: 1.5, structure: 'standard', rivals: ['jax', 'mona', 'eli', 'wes'], discipline: 0.25, habits: 0.84, level: 0 },
   { id: 'buenos-aires', city: 'Buenos Aires', room: 'Salón Pampa', country: 'Argentina', buyIn: 1_000, overlay: 1.5, structure: 'standard', rivals: ['lina', 'jax', 'mona', 'tomas'], discipline: 0.4, habits: 0.74, level: 0 },
@@ -252,6 +255,7 @@ function boosted(profile: PsychProfile, city: City): PsychProfile {
     ...profile,
     discipline: profile.discipline + (1 - profile.discipline) * city.discipline,
     habits: city.habits,
+    ...(city.curiosity && { curiosity: city.curiosity }),
     level: profile.level + city.level,
   }
 }
