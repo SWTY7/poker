@@ -188,6 +188,24 @@ Written down 2027-01-01 before any of it was run, while the larger 40 bb run was
 
 Also 40 sample deals in both seatings from 1,243,000,000 (10 bb) and 1,245,000,000 (40 bb), and the count over 8,000 more deals from 1,000 and 6,000 above those.
 
+**10 bb: +3.19 ± 0.98** (+3.3 standard errors, lower bound +1.58). Passes, still ships. By character (160 tables each): Marlowe −0.4 ± 2.5, Vera +2.2 ± 2.9, Rex −0.2 ± 2.6, Iris +10.8 ± 2.7, Dorothy −0.3 ± 2.0, Bunny +3.6 ± 2.5, Ambrose +6.6 ± 2.6. Folds with at least 80% equity: 91 new, 93 today, of about 331,000 decisions each.
+
+One of the three processes of this run died at the start without playing a table, so the first sum held only 747 tables (+1.74 ± 1.21). Its third of the tables, fixed by number beforehand, was then played; the line above is all 1,120. Three finished tables were replayed and came out identical.
+
+Reading at 10 bb: 40 sample deals in both seatings, nothing absurd from the new set. The count over 8,000 more deals in both seatings:
+
+| Of about 47,000 decisions each | New | Today |
+|---|---|---|
+| River calls with at most 15% equity against a random hand | 16 | 17 |
+| River calls with at most 25% | 47 | 61 |
+| Calls of 3 bb or more with at most 40% | 527 | 536 |
+| Postflop folds with at least 80% | 17 | 6 |
+| Postflop folds with at least 90% | 0 | 0 |
+| Preflop folds with at least 62% | 6 | 11 |
+| All-ins with at most 35% | 375 | 450 |
+
+The 17 strong folds were read one by one: one-pair hands, most with a weak kicker or an overcard on the board, none above 87%. Tighter play, not absurd. In the larger run the two sets are level on this (91 and 93).
+
 ## Limits
 
 - These are measured results on the repo's own matches, not a distance from equilibrium.
