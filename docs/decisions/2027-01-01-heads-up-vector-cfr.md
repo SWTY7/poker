@@ -145,6 +145,18 @@ Written down 2027-01-01 before either was run. So that 20 bb is not the only dep
 
 10 bb by character in the extra run (120 tables each): Marlowe +1.4 ± 3.1, Vera +8.3 ± 3.7, Rex +6.7 ± 2.5, Iris +14.5 ± 3.2, Dorothy −0.1 ± 2.5, Bunny +4.7 ± 2.8, Ambrose +3.4 ± 2.7. Folds with at least 80% equity: 75 new, 89 today, of about 275,000 decisions each.
 
+## The game's bots changed on the same day
+
+Written down 2027-01-01 before any of it was run, while the larger 40 bb run was still going. PR #51 was merged into main and changed the bet sizes in `psych-bot.ts` (`2027-01-01-bet-sizes.md`). Every real-bot number above was played by the bots from before that. The rule is about the real bots as the game builds them, so after merging main the real-bot test is played again, once per depth, with the bots now in the game. The tests of the bare strategies do not use those bots and stay as they are.
+
+| Depth | Deals | Size | What it decides |
+|---|---|---|---|
+| 10 bb | from 1,236,000,000 | 1,120 tables, 56,000 pairs | a loss of more than 2 standard errors: does not ship |
+| 40 bb | from 1,238,000,000 | the same | the same, if it is still in after the larger run above. If it failed there it does not ship, and this is only reported |
+| 20 bb | from 1,237,000,000 | the same | reported only. 20 bb has failed and is not brought back by a second try; the number is for sunwoo's decision |
+
+Also 40 sample deals in both seatings from 1,243,000,000 (10 bb) and 1,245,000,000 (40 bb), and the count over 8,000 more deals from 1,000 and 6,000 above those.
+
 ## Limits
 
 - These are measured results on the repo's own matches, not a distance from equilibrium.
