@@ -43,6 +43,7 @@ import {
   type TournamentStructure,
 } from './game/tournament'
 import { profileAfterTableExit } from './game/mode'
+import { profileAtStrength } from './game/table-strength'
 import { RivalSession, loadRivals, planTable, saveRivals, type SeatPlan } from './game/rivals'
 import { createRng } from './utils/random'
 import {
@@ -346,7 +347,7 @@ function App() {
     entry: CashEntry | TournamentGameEntry,
     title: string,
     detail: string,
-    seats: SeatPlan[] = planTable(config.playerCount - 1, createRng()),
+    seats: SeatPlan[],
   ) => {
     if (!canAffordBuyIn(profile.bankroll, entry.buyIn)) return
     if (config.humanCount !== 1) {
@@ -368,6 +369,10 @@ function App() {
       { mode: 'cash', buyIn: config.startingStack },
       'Cash game',
       `Blinds ${config.smallBlind}/${config.bigBlind}, ${money(config.startingStack)} buy-in`,
+      planTable(config.playerCount - 1, createRng()).map((seat) => ({
+        ...seat,
+        profile: profileAtStrength(seat.profile, config.strength ?? 'hard'),
+      })),
     )
   }
 
