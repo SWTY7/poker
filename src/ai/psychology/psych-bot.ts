@@ -86,12 +86,21 @@ const MIN_BLUFF_BELIEF = 0.08
 
 /**
  * Bet and raise sizes this bot considers, as a share of the pot after
- * calling: a third, a half, three quarters, the pot, and an overbet. Each is
- * priced separately — what folds to it, what calls it, and what calling
- * hands it is up against — so a size is chosen for what it does, not
- * because it is the only one on offer.
+ * calling. After the flop: a half, three quarters, the pot, and an overbet.
+ * Before it, a 2.5 to 4.75 big blind open, and re-raises of about 2.5 to 5
+ * times. Each is priced separately — what folds to it, what calls it, and
+ * what calling hands it is up against — so a size is chosen for what it does,
+ * not because it is the only one on offer.
+ *
+ * There is no smaller one on purpose. Offered a third of the pot, a player
+ * who hates losing took it for most bets, and opened for the minimum
+ * (docs/decisions/2027-01-01-bet-sizes.md).
  */
-const BET_FRACTIONS = [1 / 3, 0.5, 0.75, 1, 1.5]
+const BET_FRACTIONS = [0.5, 0.75, 1, 1.5]
+const PREFLOP_FRACTIONS = [0.6, 0.8, 1.1, 1.5]
+
+/** A solved first bet after the flop under this share of the pot is made at the smallest size above instead. */
+const SMALL_BET = 0.45
 
 /** The size assumed for a bet whose size can't be read (a bet described without an amount). */
 const DEFAULT_BET_FRACTION = 0.6
@@ -175,6 +184,19 @@ export function firstAnswer(...sources: Fundamentals[]): Fundamentals {
       return null
     },
   }
+}
+
+/**
+ * The solved mix with its small first bets after the flop made bigger. How
+ * often to bet, and with what, stays the solve's; hints and the hand review
+ * still show its own sizes.
+ */
+function withoutSmallBets(book: WeightedAction[] | null, obs: AIObservation): WeightedAction[] | null {
+  if (!book || obs.street === 'preflop' || obs.toCall > 0) return book
+  const amount = clamp(Math.round(BET_FRACTIONS[0] * obs.potSize), obs.minRaiseTo, obs.maxRaiseTo)
+  return book.map((w) =>
+    w.action.type === 'bet' && (w.action.amount ?? 0) < SMALL_BET * obs.potSize ? { ...w, action: { ...w.action, amount } } : w,
+  )
 }
 
 type Candidate = { action: PokerAction; outcomes: Outcome[] }
@@ -584,7 +606,7 @@ export class PsychBot implements Agent {
     }
 
     if (aggressive) {
-      for (const fraction of BET_FRACTIONS) {
+      for (const fraction of obs.street === 'preflop' ? PREFLOP_FRACTIONS : BET_FRACTIONS) {
         // A size the pot can explain: raise to the current bet plus a share of
         // what would be in the middle after calling it. Sizing off the minimum
         // raise instead — which is what the heuristic bot does — compounds,
@@ -604,7 +626,7 @@ export class PsychBot implements Agent {
       return forced
     }
 
-    const book = this.profile.discipline > 0 ? (this.fundamentals?.strategyFor(obs) ?? null) : null
+    const book = this.profile.discipline > 0 ? withoutSmallBets(this.fundamentals?.strategyFor(obs) ?? null, obs) : null
     // A read on the one opponent a solve applies to adjusts the book itself —
     // a narrow, specific correction (exploits.ts) — rather than handing more
     // of the decision to instinct.

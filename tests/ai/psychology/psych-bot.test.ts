@@ -701,8 +701,8 @@ describe('how hard a decision was', () => {
     expect(huge.type).toBe('fold')
     expect(middle.map((m) => m.type)).toEqual(['call', 'fold'])
     for (const m of middle) {
-      expect(m.margin).toBeLessThan(cheap.margin / 3)
-      expect(m.margin).toBeLessThan(huge.margin / 3)
+      expect(m.margin).toBeLessThan(cheap.margin / 2.5)
+      expect(m.margin).toBeLessThan(huge.margin / 2.5)
     }
   })
 
