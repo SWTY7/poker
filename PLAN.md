@@ -119,8 +119,9 @@ Record with the rule and all numbers: `docs/decisions/2027-01-01-heads-up-vector
 - [x] 10 bb: passes, file replaced
 - [x] 20 bb: stronger on its own, but the real bots lose with it (−4.1 ± 1.6 over 56,000 pairs); old file kept
 - [x] 10 bb: the same larger real-bot test, +4.8 ± 1.0 over 56,000 pairs
-- [ ] Open: why the real bots play worse with a stronger strategy at 20 bb
-- [ ] 40 bb: training, then the same tests
+- [x] 40 bb: the same picture, +43.4 ± 6.7 on its own, real bots −8.8 ± 2.9 over 56,000 pairs; old file kept
+- [ ] Real-bot test again with the bet sizes from PR #51
+- [ ] Open: why the real bots play worse with a stronger strategy at 20 and 40 bb (first clue: Iris goes all-in far less)
 - [ ] sunwoo reviews the PR and the proposed decision
 
 ## To do

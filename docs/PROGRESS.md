@@ -296,8 +296,8 @@ oracle to check against.
   the vector CFR+ trainer since 2027-01-01 (`scripts/train-heads-up-vector.ts`, 3,320 iterations, 8 buckets,
   saves and resumes); 20, 40 and 75 bb still from `scripts/train-blueprint.ts` (~400k iterations each). New
   against old file, 12,000 duplicate pairs and a fresh retest: +14.1 ± 2.3 bb/100 at 10 bb, real bots
-  +4.8 ± 1.0. At 20 bb the new file won +20.5 ± 4.1 on its own but the real bots lost −4.1 ± 1.6 with it, so
-  the old one stays. Record:
+  +4.8 ± 1.0. At 20 and 40 bb the new files won +20.5 ± 4.1 and +43.4 ± 6.7 on their own, but the real bots
+  lost −4.1 ± 1.6 and −8.8 ± 2.9 with them, so the old ones stay. Record:
   `docs/decisions/2027-01-01-heads-up-vector-cfr.md`, tool: `scripts/heads-up-compare.ts`. `blueprint-set.ts`'s `BlueprintSetBot` picks whichever trained
   depth is closest to a table's actual effective stack at decision time.
 - `holdem/pushfold.ts` / `pushfold-solver.ts`: heads-up push/fold solved exactly (338 information sets,

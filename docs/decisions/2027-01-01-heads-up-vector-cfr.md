@@ -131,6 +131,32 @@ One row is a real difference: strong folds after the flop, 31 against 13. Nearly
 
 The new file would have been 867,502 bytes, was 900,294 (−3.6%). **Verdict: fails on the real bots, does not ship.** Today's file stays. The bare strategy is clearly stronger, yet the bots built on it play slightly worse; why was not investigated. The new file is in this branch's history, in commit c17d977.
 
+## 40 bb
+
+Trained 3,320 iterations in 15,151 s (one process, with tests running beside it).
+
+| Test | Result | 95% lower bound | Rule |
+|---|---|---|---|
+| First | +48.59 ± 6.69 | +37.59 | pass |
+| Retest | +43.40 ± 6.66 | +32.44 | pass |
+
+Real bots, 280 tables, 14,000 pairs: **−5.93 ± 5.81** (−1.0 standard errors, lower bound −15.49). Inside the two standard errors the rule allows, so it went on to the larger run below, which it failed. By character (40 tables each): Marlowe +10.4 ± 13.6, Vera +6.0 ± 16.5, Rex +2.3 ± 19.2, Iris −52.2 ± 23.0, Dorothy +4.2 ± 7.5, Bunny −9.0 ± 9.1, Ambrose −3.1 ± 11.2.
+
+Reading: 40 sample deals in both seatings. Loose bluffs, loose calls and oversized all-ins from both sets, nothing absurd from the new one alone. The count over 8,000 more deals in both seatings (16,000 hands):
+
+| Of about 52,000 decisions each | New | Today |
+|---|---|---|
+| River calls with at most 15% equity against a random hand | 14 | 23 |
+| River calls with at most 25% | 73 | 87 |
+| Calls of 3 bb or more with at most 40% | 328 | 373 |
+| Postflop folds with at least 80% | 47 | 40 |
+| Postflop folds with at least 90% | 0 | 1 |
+| Preflop folds with at least 62% | 22 | 24 |
+| All-ins | 1,369 | 2,246 |
+| All-ins with at most 35% | 29 | 39 |
+
+The new file would have been 1,407,516 bytes, was 1,463,456 (−3.8%). **Verdict: fails on the real bots, does not ship.** Today's file stays. The new file is not in the branch; `scripts/train-heads-up-vector.ts` makes it again in about four hours.
+
 ## r6c at 20 bb (not a gate)
 
 Against today's file: +19.61 ± 4.20, lower bound +12.71. The new file against r6c: +11.56 ± 3.63, lower bound +5.59.
@@ -142,8 +168,13 @@ Written down 2027-01-01 before either was run. So that 20 bb is not the only dep
 | Depth | Extra run | Both runs, 56,000 pairs | Outcome |
 |---|---|---|---|
 | 10 bb | +5.56 ± 1.12 | +4.82 ± 0.97 | passes; the real bots do play better, +5.0 standard errors |
+| 40 bb | −9.71 ± 3.31 | −8.77 ± 2.87 | **fails**, −2.9 standard errors alone and −3.1 together |
 
 10 bb by character in the extra run (120 tables each): Marlowe +1.4 ± 3.1, Vera +8.3 ± 3.7, Rex +6.7 ± 2.5, Iris +14.5 ± 3.2, Dorothy −0.1 ± 2.5, Bunny +4.7 ± 2.8, Ambrose +3.4 ± 2.7. Folds with at least 80% equity: 75 new, 89 today, of about 275,000 decisions each.
+
+40 bb by character in the extra run (120 tables each): Marlowe +4.2 ± 7.1, Vera −13.7 ± 8.5, Rex −5.2 ± 12.7, Iris −58.2 ± 11.9, Dorothy +0.2 ± 3.7, Bunny +1.2 ± 4.2, Ambrose +3.4 ± 7.7. Folds with at least 80% equity: 181 new, 135 today, of about 281,500 decisions each.
+
+Seen afterwards, and not a proven cause: most of the 40 bb loss is Iris, and Iris goes all-in far less with the new set there. In the extra runs Iris went all-in 698 times against 2,544 at 40 bb (−58.2), 1,536 against 2,590 at 20 bb (−8.9), and 3,108 against 2,743 at 10 bb (+14.5).
 
 ## The game's bots changed on the same day
 
