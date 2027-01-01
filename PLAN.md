@@ -110,7 +110,16 @@ Numbers and method: `docs/combined-bot.md`, "A full table". Choices waiting for 
 - [ ] Screen for the easy or hard choice (the new interface is in; no button yet)
 - [ ] Open: reads of an opponent only adjust the solve heads-up
 - [ ] sunwoo reviews the PR and the proposed decisions
-- [ ] Not started: a better heads-up blueprint (the vector CFR+ result in the RSI section), which needs its own PR
+- [x] A better heads-up blueprint, as its own PR: see "Heads-up strategy from vector CFR+" below
+
+## Heads-up strategy from vector CFR+ (2027-01-01, unattended run approved by sunwoo, branch `claude/heads-up-vcfr`)
+Record with the rule and all numbers: `docs/decisions/2027-01-01-heads-up-vector-cfr.md`. This is the ship decision of RSI Phase 5 for these depths.
+- [x] Trainer saves and resumes; a resumed run equals an unbroken one (test)
+- [x] Rule, seeds and deals committed before measuring
+- [x] 10 bb: passes, file replaced
+- [x] 20 bb: passes, file replaced; the real bots show no gain (−4.7 ± 3.1)
+- [ ] 40 bb: training, then the same tests
+- [ ] sunwoo reviews the PR and the proposed decision
 
 ## To do
 - Closed 2026-12-31, replaced by Quiet: Table UI fixes from sunwoo's phone screenshots (2026-10-05, uncommitted on `claude/remove-timing`). Files: `src/ui/HeroZone.tsx`, `Table.tsx`, `TableHud.tsx`, `street-action.ts`, `src/styles/layout-round.css`, `table.css`, `themes.css`, `tokens.css`. Checked at 375x667, 390x844 and 430x932.

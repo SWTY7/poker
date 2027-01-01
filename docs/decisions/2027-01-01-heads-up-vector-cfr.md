@@ -108,13 +108,30 @@ The record above is wrong about 15 bb: at the start of a 15 bb hand `BlueprintSe
 
 The gain of the 20 bb file is at 20 bb and deeper; at 16 to 18 bb there is no clear difference.
 
-Real bots and sample hands: not finished yet.
+Real bots, 280 tables, 14,000 pairs: **−4.70 ± 3.08** (−1.5 standard errors, lower bound −9.76). That is inside the two standard errors the rule allows, so it passes. It is not a gain: the best guess is slightly worse, and the test cannot tell that from no difference. By character (40 tables each): Marlowe +1.7 ± 7.1, Vera −5.5 ± 9.5, Rex −4.7 ± 10.1, Iris −10.3 ± 10.1, Dorothy −4.4 ± 4.9, Bunny −2.2 ± 5.6, Ambrose −7.5 ± 8.7.
 
-File: 867,502 bytes, was 900,294 (−3.6%). **Verdict: open until the real-bot test ends.**
+Reading: 40 sample deals in both seatings. Some loose bluffs and calls from both sets, nothing absurd from the new one. Then a count over 8,000 more deals in both seatings (16,000 hands, seeds from 1,240,001,000 and 1,240,006,000):
+
+| Of about 54,000 decisions each | New | Today |
+|---|---|---|
+| River calls with at most 15% equity against a random hand | 20 | 26 |
+| River calls with at most 25% | 93 | 115 |
+| Calls of 3 bb or more with at most 40% | 526 | 527 |
+| Postflop folds with at least 80% | 31 | 13 |
+| Preflop folds with at least 62% | 12 | 13 |
+| All-ins with at most 35% | 125 | 158 |
+
+One row is a real difference: strong folds after the flop, 31 against 13. Nearly all of it is one spot, a bet of 10 bb or more that is bigger than the pot, usually all-in for 19 bb into 2. With 80 to 89% against a random hand (mostly top pair, or two pair made by a paired board) the new set folded 19 of 83 times, today's set 3 of 60. Against the cards the opponent really held, calling in those 19 would have gained −0.1 bb on average, so folding cost nothing. Neither set ever folded 90% or more after the flop. This was judged tighter play against huge bets, not absurd play, so the depth does not fail on it. It is a judgement made after seeing the count, on 19 hands.
+
+File: 867,502 bytes, was 900,294 (−3.6%). **Verdict: passes, ships.** The gain is between the bare strategies; it does not show in the bots people play.
 
 ## r6c at 20 bb (not a gate)
 
 Against today's file: +19.61 ± 4.20, lower bound +12.71. The new file against r6c: +11.56 ± 3.63, lower bound +5.59.
+
+## One test changed
+
+`tests/gto/blueprint-bot.test.ts` wanted more than 10,000 iterations in the 20 bb file. That counted the old trainer's iterations, one deal each (400,000); a vector iteration updates every hand on a board, and there are 3,320. The floor is now 3,320, and the same test now wants 28,000 situations instead of 1,000 (old file 28,594, new file 28,972).
 
 ## Limits
 
