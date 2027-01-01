@@ -117,7 +117,9 @@ Record with the rule and all numbers: `docs/decisions/2027-01-01-heads-up-vector
 - [x] Trainer saves and resumes; a resumed run equals an unbroken one (test)
 - [x] Rule, seeds and deals committed before measuring
 - [x] 10 bb: passes, file replaced
-- [x] 20 bb: passes, file replaced; the real bots show no gain (−4.7 ± 3.1)
+- [x] 20 bb: stronger on its own, but the real bots lose with it (−4.1 ± 1.6 over 56,000 pairs); old file kept
+- [ ] 10 bb: the same larger real-bot test
+- [ ] Open: why the real bots play worse with a stronger strategy at 20 bb
 - [ ] 40 bb: training, then the same tests
 - [ ] sunwoo reviews the PR and the proposed decision
 

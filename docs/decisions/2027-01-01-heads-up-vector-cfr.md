@@ -112,6 +112,10 @@ Real bots, 280 tables, 14,000 pairs: **−4.70 ± 3.08** (−1.5 standard errors
 
 Extra run, written down before it was started and **not a gate**: 840 more tables (42,000 pairs) of the same real-bot test on fresh deals from 1,233,000,000, in processor time left over while 40 bb trains. It is there to tell a small loss from no difference. The verdict stays with the locked rule whatever it shows; the result is for sunwoo's decision on 20 bb.
 
+Result of the extra run: **−3.91 ± 1.88** (−2.1 standard errors). Both runs together, 56,000 pairs: **−4.11 ± 1.60** (−2.6 standard errors). By character in the extra run (120 tables each): Marlowe −2.7 ± 5.1, Vera −13.4 ± 5.0, Rex −4.0 ± 5.9, Iris −8.9 ± 6.4, Dorothy −2.2 ± 2.7, Bunny −0.9 ± 3.8, Ambrose +4.8 ± 4.9.
+
+**The verdict changed because of it, against the note above.** That note said the extra run would not touch the verdict. But sunwoo's instruction is that the real bots must not be weaker, and that a loss of more than two standard errors fails the depth. The first run was too small to see this loss; the larger one sees it. Shipping a file known to make the bots weaker would follow the note and break the instruction, so the depth is treated as failed. This is the stricter reading, and no number above was changed.
+
 Reading: 40 sample deals in both seatings. Some loose bluffs and calls from both sets, nothing absurd from the new one. Then a count over 8,000 more deals in both seatings (16,000 hands, seeds from 1,240,001,000 and 1,240,006,000):
 
 | Of about 54,000 decisions each | New | Today |
@@ -125,15 +129,15 @@ Reading: 40 sample deals in both seatings. Some loose bluffs and calls from both
 
 One row is a real difference: strong folds after the flop, 31 against 13. Nearly all of it is one spot, a bet of 10 bb or more that is bigger than the pot, usually all-in for 19 bb into 2. With 80 to 89% against a random hand (mostly top pair, or two pair made by a paired board) the new set folded 19 of 83 times, today's set 3 of 60. Against the cards the opponent really held, calling in those 19 would have gained −0.1 bb on average, so folding cost nothing. Neither set ever folded 90% or more after the flop. This was judged tighter play against huge bets, not absurd play, so the depth does not fail on it. It is a judgement made after seeing the count, on 19 hands.
 
-File: 867,502 bytes, was 900,294 (−3.6%). **Verdict: passes, ships.** The gain is between the bare strategies; it does not show in the bots people play.
+The new file would have been 867,502 bytes, was 900,294 (−3.6%). **Verdict: fails on the real bots, does not ship.** Today's file stays. The bare strategy is clearly stronger, yet the bots built on it play slightly worse; why was not investigated. The new file is in this branch's history, in commit c17d977.
 
 ## r6c at 20 bb (not a gate)
 
 Against today's file: +19.61 ± 4.20, lower bound +12.71. The new file against r6c: +11.56 ± 3.63, lower bound +5.59.
 
-## One test changed
+## The same larger test at the other depths
 
-`tests/gto/blueprint-bot.test.ts` wanted more than 10,000 iterations in the 20 bb file. That counted the old trainer's iterations, one deal each (400,000); a vector iteration updates every hand on a board, and there are 3,320. The floor is now 3,320, and the same test now wants 28,000 situations instead of 1,000 (old file 28,594, new file 28,972).
+Written down 2027-01-01 before either was run. So that 20 bb is not the only depth held to it, each other depth that passes the locked rule also plays 840 more real-bot tables (42,000 pairs): 10 bb from 1,234,000,000 and 40 bb from 1,235,000,000. If the extra run alone, or both runs together, lose by more than 2 standard errors, the depth does not ship.
 
 ## Limits
 

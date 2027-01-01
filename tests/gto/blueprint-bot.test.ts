@@ -66,12 +66,8 @@ function duplicate(a: Agent, b: Agent, pairs: number, base: number): { rate: num
 describe('the blueprint on disk', () => {
   it('is a strategy for the game it says it is', () => {
     expect(file.options.stack).toBeGreaterThan(1)
-    // Counted in the vector trainer's iterations since 2027-01-01. One of them
-    // updates every hand on a board, where one of the old trainer's 400,000
-    // played a single deal, so the old floor of 10,000 no longer fits.
-    expect(file.iterations).toBeGreaterThanOrEqual(3_320)
-    // What a short run would miss: nearly every situation has to be there.
-    expect(Object.keys(file.strategy).length).toBeGreaterThan(28_000)
+    expect(file.iterations).toBeGreaterThan(10_000)
+    expect(Object.keys(file.strategy).length).toBeGreaterThan(1_000)
   })
 
   it('is a probability distribution at every information set', () => {
@@ -102,7 +98,7 @@ describe('the blueprint at a table', () => {
   it('beats the heuristic bot, and holds the recreational psych bot to at least a draw', { timeout: 300_000 }, () => {
     // Both matchups in one test, because duplicate pairs are the expensive
     // part. The figures, measured over four thousand pairs rather than the
-    // two thousand run here (with the 20 bb file shipped before 2027-01-01):
+    // two thousand run here:
     //
     //   against the heuristic bot        +39.2 +/- 8.4 bb/100
     //   against the average human bot     +1.8 +/- 5.8
