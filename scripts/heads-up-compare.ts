@@ -100,6 +100,7 @@ function playHand(
   seed: number,
   model?: OpponentModel,
   log?: (line: string) => void,
+  names = ['NEW', 'old'],
 ): number {
   const players = seats.map((_, i) => ({ id: `p${i}`, name: `P${i}`, stack }))
   const engine = new HoldemEngine(players, { smallBlind: BIG_BLIND / 2, bigBlind: BIG_BLIND, ante: 0 }, createRng(seed))
@@ -122,7 +123,7 @@ function playHand(
       const pot = engine.state.players.reduce((sum, p) => sum + p.totalContributed, 0) / BIG_BLIND
       const to = action.amount === undefined ? '' : ` to ${action.amount / BIG_BLIND}`
       log(
-        `    ${index === 0 ? 'NEW' : 'old'} ${actor.holeCards.map(cardToString).join('')} (${(equityVsRandom(engine, index) * 100).toFixed(0)}% v random) pot ${pot} facing ${facing}: ${action.type}${to}${shoves(engine, index, action) ? ' ALL-IN' : ''}`,
+        `    ${names[index]} ${actor.holeCards.map(cardToString).join('')} (${(equityVsRandom(engine, index) * 100).toFixed(0)}% v random) pot ${pot} facing ${facing}: ${action.type}${to}${shoves(engine, index, action) ? ' ALL-IN' : ''}`,
       )
     }
     model?.observe(action, actionContext(engine.state, actor.id))
@@ -142,7 +143,7 @@ function playHand(
     })
   }
   const net = (engine.state.players[0].stack - stack) / BIG_BLIND
-  log?.(`  board ${engine.state.communityCards.map(cardToString).join(' ')}; NEW ${net >= 0 ? '+' : ''}${net} bb`)
+  log?.(`  board ${engine.state.communityCards.map(cardToString).join(' ')}; ${names[0]} ${net >= 0 ? '+' : ''}${net} bb`)
   return net
 }
 
@@ -267,9 +268,14 @@ function hands(args: string[]): void {
   const sets = loadSets(args[0], args[1])
   const first = Number(args[2])
   for (let i = 0; i < Number(args[3]); i++) {
-    const { a, b, model, name } = seatTable(sets, first, i)
-    console.log(`#${i + 1} ${name}, ${sets.depth}bb, both seats the same character`)
-    playHand([b, a], sets.depth * BIG_BLIND, first + i, model, (line) => console.log(line))
+    // The same deal with the new set on the button, then in the big blind.
+    for (const newOnButton of [true, false]) {
+      const { a, b, model, name } = seatTable(sets, first, i)
+      console.log(`#${i + 1} ${name}, ${sets.depth}bb, new set ${newOnButton ? 'on the button' : 'in the big blind'}`)
+      const names = newOnButton ? ['NEW', 'old'] : ['old', 'NEW']
+      const print = (line: string) => console.log(line)
+      playHand(newOnButton ? [b, a] : [a, b], sets.depth * BIG_BLIND, first + i, model, print, names)
+    }
   }
 }
 

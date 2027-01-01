@@ -51,3 +51,26 @@ Deal seeds, none used before by training, tuning or a test:
 - No depth passing still ends in a PR with this record, the save-and-resume trainer and the numbers.
 
 Results go in this file below the line, not in the RSI ledger: this is not an RSI candidate. The rule above is not edited after the first measuring run.
+
+---
+
+# Results
+
+B minus A, bb/100 ± one standard error, 12,000 duplicate pairs each.
+
+## 10 bb
+
+Trained 3,320 iterations in 1,612 s (one process, two others running).
+
+| Test | Result | 95% lower bound | Rule |
+|---|---|---|---|
+| First | +14.23 ± 2.28 | +10.48 | pass |
+| Retest | +14.08 ± 2.29 | +10.32 | pass |
+| Played at 7 bb | −1.59 ± 1.63 | −4.27 | not a gate; no clear difference |
+| Played at 13 bb | +17.42 ± 3.00 | +12.48 | not a gate |
+
+Reading: 40 sample deals, each with the new set on the button and then in the big blind. No absurd pattern in the new set. Two loose calls with little led to a count over 800 more deals (seeds from 1,241,000,040, both seatings): river calls with at most 25% equity against a random hand, 8 new and 8 today; all-ins with at most 35%, 57 new and 70 today; postflop folds with at least 80%, 0 new and 1 today; calls of 3 bb or more with at most 40%, 98 new and 74 today. The last is somewhat looser, the others are not worse.
+
+## r6c at 20 bb
+
+Against today's file: +19.61 ± 4.20, lower bound +12.71 (not a gate).
