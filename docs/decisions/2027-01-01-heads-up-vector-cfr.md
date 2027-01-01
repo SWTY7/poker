@@ -69,9 +69,20 @@ Trained 3,320 iterations in 1,612 s (one process, two others running).
 | Played at 7 bb | −1.59 ± 1.63 | −4.27 | not a gate; no clear difference |
 | Played at 13 bb | +17.42 ± 3.00 | +12.48 | not a gate |
 
-Reading: 40 sample deals, each with the new set on the button and then in the big blind. No absurd pattern in the new set. Two loose calls with little led to a count over 800 more deals (seeds from 1,241,000,040, both seatings): river calls with at most 25% equity against a random hand, 8 new and 8 today; all-ins with at most 35%, 57 new and 70 today; postflop folds with at least 80%, 0 new and 1 today; calls of 3 bb or more with at most 40%, 98 new and 74 today. The last is somewhat looser, the others are not worse.
+Reading: 40 sample deals, each with the new set on the button and then in the big blind. No absurd pattern in the new set. A few loose calls led to a count over 8,000 more deals in both seatings (16,000 hands, seeds from 1,241,001,000 and 1,241,006,000, corrected ids):
 
-Real bots, 280 tables, 14,000 pairs: **+0.42 ± 2.15**. Not weaker, so it passes, but the gain between the bare strategies does not show in the bots people play. By character (40 tables each): Marlowe −2.4 ± 6.8, Vera −2.6 ± 6.2, Rex −12.3 ± 4.8, Iris +17.4 ± 5.7, Dorothy −2.2 ± 4.2, Bunny +6.0 ± 5.1, Ambrose −0.9 ± 6.0. Rex (−2.6 standard errors) and Iris (+3.1) stand out; the rule judges the total. Folds with at least 80% equity: 22 new, 31 today, of about 94,000 decisions each.
+| Of about 52,500 decisions each | New | Today |
+|---|---|---|
+| River calls with at most 15% equity against a random hand | 20 | 21 |
+| River calls with at most 25% | 71 | 84 |
+| Calls of 3 bb or more with at most 40% | 852 | 935 |
+| Postflop folds with at least 80% | 8 | 8 |
+| Preflop folds with at least 62% | 6 | 2 |
+| All-ins with at most 35% | 528 | 563 |
+
+Real bots, 280 tables, 14,000 pairs: **+2.61 ± 1.93**. Not weaker, so it passes, but this is not a clear gain either: most of the gain between the bare strategies does not show in the bots people play. By character (40 tables each): Marlowe −4.5 ± 5.7, Vera −1.0 ± 5.4, Rex +0.3 ± 4.5, Iris +16.5 ± 6.0, Dorothy −4.2 ± 3.8, Bunny +6.3 ± 5.0, Ambrose +4.8 ± 4.5. Folds with at least 80% equity: 34 new, 30 today, of about 91,000 decisions each.
+
+**Correction to the tool, not to the rule.** The first run of this test gave +0.42 ± 2.15. A review then found that player ids followed the seat while the bots swapped seats every hand, so each bot's reads mixed both players, which cannot happen in the game. The ids now stay with the bot, and the same deals were played again. Both runs pass; the corrected one counts.
 
 File: 506,214 bytes, was 524,376 (−3.5%). **Verdict: passes, ships.**
 
