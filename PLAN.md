@@ -120,7 +120,7 @@ Record with the rule and all numbers: `docs/decisions/2027-01-01-heads-up-vector
 - [x] 20 bb: stronger on its own, but the real bots lose with it (−4.1 ± 1.6 over 56,000 pairs); old file kept
 - [x] 10 bb: the same larger real-bot test, +4.8 ± 1.0 over 56,000 pairs
 - [x] 40 bb: the same picture, +43.4 ± 6.7 on its own, real bots −8.8 ± 2.9 over 56,000 pairs; old file kept
-- [ ] Real-bot test again with the bet sizes from PR #51
+- [x] Real-bot test again with the bet sizes from PR #51: 10 bb +3.2 ± 1.0 (ships), 20 bb −3.5 ± 1.7, 40 bb −3.2 ± 2.8
 - [ ] Open: why the real bots play worse with a stronger strategy at 20 and 40 bb (first clue: Iris goes all-in far less)
 - [ ] sunwoo reviews the PR and the proposed decision
 

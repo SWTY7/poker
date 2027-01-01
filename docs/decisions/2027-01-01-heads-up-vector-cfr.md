@@ -206,6 +206,23 @@ Reading at 10 bb: 40 sample deals in both seatings, nothing absurd from the new 
 
 The 17 strong folds were read one by one: one-pair hands, most with a weak kicker or an overcard on the board, none above 87%. Tighter play, not absurd. In the larger run the two sets are level on this (91 and 93).
 
+**20 bb (reported only): −3.49 ± 1.65** (−2.1 standard errors, lower bound −6.20). The same loss as with the old bots, so 20 bb stays failed. By character (160 tables each): Marlowe −3.3 ± 3.7, Vera −0.7 ± 4.5, Rex −13.9 ± 6.3, Iris −10.8 ± 5.0, Dorothy −5.1 ± 2.2, Bunny −0.7 ± 3.0, Ambrose +10.0 ± 4.5. Folds with at least 80% equity: 255 new, 188 today, of about 349,000 decisions each. All-ins: 14,094 new, 18,852 today.
+
+**40 bb (reported only, it had failed the larger run): −3.21 ± 2.82** (−1.1 standard errors, lower bound −7.84). With the new bet sizes the loss is smaller and no longer clear. The verdict stays as the rule says. By character: Marlowe −1.0 ± 5.7, Vera −0.5 ± 8.1, Rex −1.5 ± 11.9, Iris −18.1 ± 9.4, Dorothy −4.0 ± 3.0, Bunny −5.5 ± 3.8, Ambrose +8.1 ± 6.3. Folds with at least 80% equity: 241 new, 171 today, of about 343,500 decisions each. All-ins: 11,574 new, 17,340 today.
+
+Reading at 40 bb: 40 sample deals in both seatings. Both sets limp, fold good hands and shove 39 bb into a pot of 2; one new-set hand limped tens and folded them to a small raise. Nothing absurd from the new set alone. The count over 8,000 more deals in both seatings:
+
+| Of about 48,500 decisions each | New | Today |
+|---|---|---|
+| River calls with at most 15% equity against a random hand | 11 | 7 |
+| River calls with at most 25% | 46 | 40 |
+| Calls of 3 bb or more with at most 40% | 252 | 256 |
+| Postflop folds with at least 80% | 42 | 37 |
+| Postflop folds with at least 90% | 3 | 3 |
+| Preflop folds with at least 62% | 28 | 27 |
+| All-ins | 1,354 | 2,310 |
+| All-ins with at most 35% | 19 | 33 |
+
 ## Limits
 
 - These are measured results on the repo's own matches, not a distance from equilibrium.
