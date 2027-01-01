@@ -80,7 +80,7 @@ Reading: 40 sample deals, each with the new set on the button and then in the bi
 | Preflop folds with at least 62% | 6 | 2 |
 | All-ins with at most 35% | 528 | 563 |
 
-Real bots, 280 tables, 14,000 pairs: **+2.61 ± 1.93**. Not weaker, so it passes, but this is not a clear gain either: most of the gain between the bare strategies does not show in the bots people play. By character (40 tables each): Marlowe −4.5 ± 5.7, Vera −1.0 ± 5.4, Rex +0.3 ± 4.5, Iris +16.5 ± 6.0, Dorothy −4.2 ± 3.8, Bunny +6.3 ± 5.0, Ambrose +4.8 ± 4.5. Folds with at least 80% equity: 34 new, 30 today, of about 91,000 decisions each.
+Real bots, 280 tables, 14,000 pairs: **+2.61 ± 1.93**. Not weaker, so it passes. This run alone is not a clear gain; the larger run further down is. By character (40 tables each): Marlowe −4.5 ± 5.7, Vera −1.0 ± 5.4, Rex +0.3 ± 4.5, Iris +16.5 ± 6.0, Dorothy −4.2 ± 3.8, Bunny +6.3 ± 5.0, Ambrose +4.8 ± 4.5. Folds with at least 80% equity: 34 new, 30 today, of about 91,000 decisions each.
 
 **Correction to the tool, not to the rule.** The first run of this test gave +0.42 ± 2.15. A review then found that player ids followed the seat while the bots swapped seats every hand, so each bot's reads mixed both players, which cannot happen in the game. The ids now stay with the bot, and the same deals were played again. Both runs pass; the corrected one counts.
 
@@ -138,6 +138,12 @@ Against today's file: +19.61 ± 4.20, lower bound +12.71. The new file against r
 ## The same larger test at the other depths
 
 Written down 2027-01-01 before either was run. So that 20 bb is not the only depth held to it, each other depth that passes the locked rule also plays 840 more real-bot tables (42,000 pairs): 10 bb from 1,234,000,000 and 40 bb from 1,235,000,000. If the extra run alone, or both runs together, lose by more than 2 standard errors, the depth does not ship.
+
+| Depth | Extra run | Both runs, 56,000 pairs | Outcome |
+|---|---|---|---|
+| 10 bb | +5.56 ± 1.12 | +4.82 ± 0.97 | passes; the real bots do play better, +5.0 standard errors |
+
+10 bb by character in the extra run (120 tables each): Marlowe +1.4 ± 3.1, Vera +8.3 ± 3.7, Rex +6.7 ± 2.5, Iris +14.5 ± 3.2, Dorothy −0.1 ± 2.5, Bunny +4.7 ± 2.8, Ambrose +3.4 ± 2.7. Folds with at least 80% equity: 75 new, 89 today, of about 275,000 decisions each.
 
 ## Limits
 
