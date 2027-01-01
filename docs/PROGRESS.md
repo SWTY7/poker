@@ -392,5 +392,6 @@ claims made with it were hollow, though the code passed `tsc -b` once checked). 
 - Omaha or other variants.
 - A multiway (3+ player) solve with a *measured distance from equilibrium* after the flop. The table
   blueprint covers those spots, judged by results at the table instead.
-- A UI toggle or settings screen for anything AI-related — there isn't one, by design; the bot mix is
-  always on, always randomized, nothing to configure.
+- Settings for the bots beyond one choice. Quick play and cash games have Opponents: Easy or Hard
+  (`src/game/table-strength.ts`, hard at first, one saved choice for both). Who sits down stays random, and
+  the World Tour sets its own strength city by city.

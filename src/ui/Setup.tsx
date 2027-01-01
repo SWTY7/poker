@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { GameConfigOptions } from './useHoldemGame'
+import { loadTableStrength, saveTableStrength, type TableStrength } from '../game/table-strength'
 import { readJSON, writeJSON } from '../utils/storage'
 import { ChevronDown, Choice, Field, money, Page, Stepper, Toggle } from './parts'
 
@@ -26,6 +27,10 @@ const BLINDS = [
   { smallBlind: 100, bigBlind: 200 },
 ]
 const ANTES = [0, 1, 5, 25]
+const STRENGTHS: { id: TableStrength; name: string }[] = [
+  { id: 'easy', name: 'Easy' },
+  { id: 'hard', name: 'Hard' },
+]
 
 /** How many hands quick play's blinds stay at a level when they rise. */
 const HANDS_PER_LEVEL = 6
@@ -61,6 +66,8 @@ export function Setup({ onStart, bankroll, onBack, variant = 'cash' }: SetupProp
     }
     return merged
   })
+  /** One choice for both kinds of table, saved apart from either setup. */
+  const [strength, setStrength] = useState(loadTableStrength)
   const change = (patch: Partial<GameConfigOptions>) => setConfig((c) => ({ ...c, ...patch }))
 
   const affordable = bankroll === undefined || config.startingStack <= bankroll
@@ -72,7 +79,7 @@ export function Setup({ onStart, bankroll, onBack, variant = 'cash' }: SetupProp
     writeJSON(STORAGE_KEY[variant], config)
     // Hand review and hints are quick play's, and solo only: with several
     // people nobody's history is kept, and a hint would show on everyone's turn.
-    onStart(quick && solo ? config : { ...config, handReview: false, hints: false })
+    onStart({ ...config, strength, ...(quick && solo ? {} : { handReview: false, hints: false }) })
   }
 
   return (
@@ -100,6 +107,17 @@ export function Setup({ onStart, bankroll, onBack, variant = 'cash' }: SetupProp
           min={MIN_PLAYERS}
           max={MAX_PLAYERS}
           onChange={(playerCount) => change({ playerCount, humanCount: Math.min(config.humanCount, playerCount) })}
+        />
+      </Field>
+      <Field label="Opponents" note={strength === 'easy' ? 'They make beginner mistakes' : 'They play their best'}>
+        <Choice
+          label="Opponents"
+          value={strength}
+          options={STRENGTHS}
+          onChange={(next) => {
+            setStrength(next)
+            saveTableStrength(next)
+          }}
         />
       </Field>
       <Field label={quick ? 'Chips' : 'Buy-in'}>
