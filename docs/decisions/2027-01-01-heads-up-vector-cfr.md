@@ -86,6 +86,40 @@ Real bots, 280 tables, 14,000 pairs: **+2.61 ± 1.93**. Not weaker, so it passes
 
 File: 506,214 bytes, was 524,376 (−3.5%). **Verdict: passes, ships.**
 
-## r6c at 20 bb
+## 20 bb
 
-Against today's file: +19.61 ± 4.20, lower bound +12.71 (not a gate).
+Trained 3,320 iterations in 5,071 s (two or three other processes running for part of it). The strategy is byte for byte the one of the 2026-10-23 record: with that file's options written back, the sha256 is the same as in the ledger. So this is a new test of the same strategy, now against the file the game ships.
+
+| Test | Result | 95% lower bound | Rule |
+|---|---|---|---|
+| First | +23.97 ± 4.15 | +17.14 | pass |
+| Retest | +20.47 ± 4.07 | +13.77 | pass |
+| Played at 15 bb | −7.45 ± 3.44 | −13.11 | not a gate; worse |
+| Played at 28 bb | +36.80 ± 5.71 | +27.41 | not a gate |
+
+The record above is wrong about 15 bb: at the start of a 15 bb hand `BlueprintSetBot` counts 14.75 bb and takes the 10 bb file. So four more depths were run around the switch, on the same deals (from 1,260,000,000). They were added after seeing the 15 bb result and are not gates:
+
+| File | Played at | New against today |
+|---|---|---|
+| 10 bb | 14 bb | +19.45 ± 3.23 |
+| 10 bb | 15 bb | +25.23 ± 3.46 |
+| 20 bb | 16 bb | +1.50 ± 3.68 |
+| 20 bb | 18 bb | +5.00 ± 4.02 |
+
+The gain of the 20 bb file is at 20 bb and deeper; at 16 to 18 bb there is no clear difference.
+
+Real bots and sample hands: not finished yet.
+
+File: 867,502 bytes, was 900,294 (−3.6%). **Verdict: open until the real-bot test ends.**
+
+## r6c at 20 bb (not a gate)
+
+Against today's file: +19.61 ± 4.20, lower bound +12.71. The new file against r6c: +11.56 ± 3.63, lower bound +5.59.
+
+## Limits
+
+- These are measured results on the repo's own matches, not a distance from equilibrium.
+- In the bare-strategy tests, a first-in all-in away from the trained depth can fall outside the strategy's range; both sides then use the same simple bot. That dilutes the rows at other depths, 7 and 15 bb most.
+- The real-bot test starts every hand from a fixed stack of 100 or 200 chips (10 or 20 bb), while tilt is scaled to 1,000 chips. Bots tilt less there than in a game with bigger chip counts.
+- One finished training run per depth. Other training seeds were not tried here.
+- `scripts/baseline-bot/` and `npm run benchmark:table` read the shipped files, so the heads-up part of that yardstick moves with them. `rsi/baselines/oracle-baseline.json` still describes the old 10 bb file; it is frozen and was left alone.
