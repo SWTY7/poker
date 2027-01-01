@@ -17,12 +17,12 @@ import { Deck } from '../src/poker/deck'
 import { HoldemEngine } from '../src/poker/game-engine'
 import type { GameState } from '../src/poker/game-state'
 import { createRng, shuffle, type Rng } from '../src/utils/random'
-import { baselineEvent } from './baseline-bot/cities'
-import { BlueprintSetBot as OldBlueprintSetBot } from './baseline-bot/holdem/blueprint-set'
-import { MultiwayPreflopBook as OldPreflopBook } from './baseline-bot/holdem/preflop-multiway-bot'
-import { OpponentModel as OldOpponentModel } from './baseline-bot/psychology/opponent-model'
-import { CAST as OLD_CAST, PRO as OLD_PRO, randomizeProfile as oldRandomize } from './baseline-bot/psychology/profile'
-import { PsychBot as OldPsychBot, firstAnswer as oldFirstAnswer } from './baseline-bot/psychology/psych-bot'
+import { baselineEvent as frozenEvent } from './baseline-bot/cities'
+import { BlueprintSetBot as FrozenBlueprintSetBot } from './baseline-bot/holdem/blueprint-set'
+import { MultiwayPreflopBook as FrozenPreflopBook } from './baseline-bot/holdem/preflop-multiway-bot'
+import { OpponentModel as FrozenOpponentModel } from './baseline-bot/psychology/opponent-model'
+import { CAST as FROZEN_CAST, PRO as FROZEN_PRO, randomizeProfile as frozenRandomize } from './baseline-bot/psychology/profile'
+import { PsychBot as FrozenPsychBot, firstAnswer as frozenFirstAnswer } from './baseline-bot/psychology/psych-bot'
 import { AbcPlayer, AlwaysCall, AlwaysRaise, SolvedPlayer, TagPlayer } from './table-bots'
 
 /**
@@ -43,8 +43,10 @@ import { AbcPlayer, AlwaysCall, AlwaysRaise, SolvedPlayer, TagPlayer } from './t
  *                level instead of their own, and that share of their tilt,
  *                to try a setting
  * table          another table blueprint file, to try one before shipping it
+ * old            a folder holding another copy of the repo's src/, to be `old` instead
+ *                of the frozen bots: git worktree add --detach bench-main origin/main
  * heroes         seats the hero side holds, 1 or 3 (default 1)
- * deals          tuning (default), final, final2 or final3: sets of deals that never overlap
+ * deals          tuning (default), final, final2, final3 or final4: sets of deals that never overlap
  * stack          big blinds everyone starts each hand with (default 100)
  *
  * Six-handed, topped up before every hand. A session is 12
@@ -55,6 +57,28 @@ import { AbcPlayer, AlwaysCall, AlwaysRaise, SolvedPlayer, TagPlayer } from './t
  * It can't tell that the bots' code has changed: give new code a new --label.
  */
 
+/** The code behind `old`: the frozen bots, or another copy of src/ (--old). */
+let OldBlueprintSetBot = FrozenBlueprintSetBot
+let OldPreflopBook = FrozenPreflopBook
+let OldOpponentModel = FrozenOpponentModel
+let OldPsychBot = FrozenPsychBot
+let OLD_CAST = FROZEN_CAST
+let OLD_PRO = FROZEN_PRO
+let oldRandomize = frozenRandomize
+let oldFirstAnswer = frozenFirstAnswer
+let baselineEvent = frozenEvent
+
+async function switchOld(folder: string): Promise<void> {
+  const load = (file: string) => import(/* @vite-ignore */ `/${folder}/src/${file}.ts`)
+  OldBlueprintSetBot = (await load('gto/holdem/blueprint-set')).BlueprintSetBot
+  OldPreflopBook = (await load('gto/holdem/preflop-multiway-bot')).MultiwayPreflopBook
+  OldOpponentModel = (await load('ai/psychology/opponent-model')).OpponentModel
+  ;({ PsychBot: OldPsychBot, firstAnswer: oldFirstAnswer } = await load('ai/psychology/psych-bot'))
+  ;({ CAST: OLD_CAST, PRO: OLD_PRO, randomizeProfile: oldRandomize } = await load('ai/psychology/profile'))
+  const tour = (await load('game/tour')) as { planEvent: typeof planEvent }
+  baselineEvent = (city, rng) => tour.planEvent(city, rng).map((seat) => seat.profile) as never
+}
+
 const SEATS = 6
 const DEALS = 12
 const BIG_BLIND = 20
@@ -62,7 +86,7 @@ const STACK = 100 * BIG_BLIND
 /** The stacks everyone starts each hand with, in chips. */
 let stackSize = STACK
 const RESULTS = 'bench-results'
-const FIRST_SEED = { tuning: 10_000_000, final: 900_000_000, final2: 1_900_000_000, final3: 2_900_000_000 }
+const FIRST_SEED = { tuning: 10_000_000, final: 900_000_000, final2: 1_900_000_000, final3: 2_900_000_000, final4: 3_900_000_000 }
 
 /** Counts for one side of the table, summed over its seats. */
 const STATS = ['hands', 'vpip', 'pfr', 'threeBet', 'threeBetChance', 'faced', 'folded', 'sawFlop', 'showdown', 'decisions', 'ms', 'maxMs', 'over150'] as const
@@ -108,7 +132,7 @@ function loadFundamentals(tablePath?: string): Solved {
 /** Everything one table shares: the reads both generations of bots keep on the players. */
 interface Table {
   now: OpponentModel
-  old: OldOpponentModel
+  old: FrozenOpponentModel
 }
 
 type Maker = (table: Table, seed: number) => Agent
@@ -280,13 +304,14 @@ export default async function main(args: string[]): Promise<void> {
   const { hero = 'abc', field = 'new:cast', deals = 'tuning', label = '' } = options
   const heroes = Number(options.heroes ?? 1)
   const sessions = Number(options.sessions ?? 40)
-  const jobs = Number(options.jobs ?? 4)
+  const jobs = Number(options.jobs ?? 2)
+  if (options.old) await switchOld(options.old)
   if (options.stack) stackSize = Number(options.stack) * BIG_BLIND
   const firstSeed = FIRST_SEED[deals as keyof typeof FIRST_SEED]
   if (!firstSeed) throw new Error(`--deals is ${Object.keys(FIRST_SEED).join(', ')}`)
 
   mkdirSync(RESULTS, { recursive: true })
-  const file = `${RESULTS}/${[label, hero, 'vs', field, `x${heroes}`, options.stack && `${options.stack}bb`, options.table && basename(options.table, '.json'), deals].filter(Boolean).join('-').replaceAll(':', '_')}.jsonl`
+  const file = `${RESULTS}/${[label, hero, 'vs', field, `x${heroes}`, options.stack && `${options.stack}bb`, options.table && basename(options.table, '.json'), options.old, deals].filter(Boolean).join('-').replaceAll(':', '_')}.jsonl`
   // By session, so that one played twice (a run restarted too early) counts once.
   const done = (): SessionResult[] => {
     const lines = existsSync(file) ? readFileSync(file, 'utf-8').split('\n').filter(Boolean) : []

@@ -35,3 +35,6 @@ lab-gen-*.log
 
 # Table benchmark: one file per match, resumable
 bench-results/
+
+# Another copy of the code for the table benchmark to play against (--old)
+bench-main/

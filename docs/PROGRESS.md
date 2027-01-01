@@ -176,8 +176,9 @@ model does, and what the characters vary:
     count, because bluffs that give up on a later street never reach a showdown. It feeds the air share
     of a bettor's range; the bettor's range itself is still not read from the hand for calling decisions
     (switching to that once showdowns were seen measured no better — `combined-bot.md`).
-  - Bet sizes (`sizing.ts`): five sizes priced separately (a third, half, three quarters, pot, 1.5× pot),
-    each for what folds to it, what calls, and what those calling hands are. Facing a bet, its size is
+  - Bet sizes (`sizing.ts`): four sizes priced separately (half, three quarters, pot, 1.5× pot; a little
+    bigger before the flop). The solve's first bets after the flop under 0.45 pot are made at half the pot
+    (`decisions/2027-01-01-bet-sizes.md`). Each size is priced for what folds to it, what calls, and what those calling hands are. Facing a bet, its size is
     read: big bets from the top of a range with the bluffs believed for that size, small ones from just
     below the top.
   - The streets still to come (`math/equity.ts`'s `multiwayShowdown`): a showdown is valued with the
