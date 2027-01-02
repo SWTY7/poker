@@ -292,8 +292,14 @@ oracle to check against.
 - `holdem/buckets.ts`: real, card-removal-correct, run-out-sampled percentile hand strength per board,
   cached per canonical board.
 - `holdem/isomorphism.ts`: lossless suit-symmetry board reduction (22,100 flops → 1,755 canonical ones).
-- Four trained stack depths shipped as static JSON (`blueprint-{10,20,40,75}.json`, `scripts/train-blueprint.ts`
-  generates them, ~400k iterations each). `blueprint-set.ts`'s `BlueprintSetBot` picks whichever trained
+- Four trained stack depths shipped as static JSON (`blueprint-{10,20,40,75}.json`). 10 bb comes from
+  the vector CFR+ trainer since 2027-01-01 (`scripts/train-heads-up-vector.ts`, 3,320 iterations, 8 buckets,
+  saves and resumes); 20, 40 and 75 bb still from `scripts/train-blueprint.ts` (~400k iterations each). New
+  against old file, 12,000 duplicate pairs and a fresh retest: +14.1 ± 2.3 bb/100 at 10 bb, real bots
+  +4.8 ± 1.0. At 20 and 40 bb the new files won +20.5 ± 4.1 and +43.4 ± 6.7 on their own, but the real bots
+  lost −4.1 ± 1.6 and −8.8 ± 2.9 with them, so the old ones stay. Played again with the
+  bet sizes from PR #51: +3.2 ± 1.0 at 10 bb, −3.5 ± 1.7 at 20 bb, −3.2 ± 2.8 at 40 bb. Record:
+  `docs/decisions/2027-01-01-heads-up-vector-cfr.md`, tool: `scripts/heads-up-compare.ts`. `blueprint-set.ts`'s `BlueprintSetBot` picks whichever trained
   depth is closest to a table's actual effective stack at decision time.
 - `holdem/pushfold.ts` / `pushfold-solver.ts`: heads-up push/fold solved exactly (338 information sets,
   real cards, checked against published charts) — the one corner of hold'em small enough to solve without
@@ -364,7 +370,7 @@ oracle to check against.
   iterations, so this does not show the trainer is better at equal compute. (B) 16 and 32 buckets at 830
   iterations: +8.7 and +7.7 bb/100 against r6c, both **fail** the 10 margin. Against the 8-bucket vector
   blueprint: +4.0 (not significant) and +8.6 (lower bound 2.8). Files grow to 1.55 MB and 2.95 MB at 20 bb.
-  **Nothing is shipped.**
+  **Nothing is shipped.** Tested again on 2027-01-01 and still not shipped at 20 bb (see the four depths above).
 
 ## Deploying
 

@@ -4,6 +4,7 @@ import { evaluateHand } from '../../poker/fast/eval7'
 import { createRng } from '../../utils/random'
 import { abstractHoldem, type HoldemOptions, type HoldemState } from './abstract-holdem'
 import { bucketOf } from './buckets'
+import type { VectorCfrSnapshot } from './vector-cfr-checkpoint'
 
 /**
  * Vectorised full-width CFR+ with public chance sampling, for the abstract
@@ -140,6 +141,16 @@ export interface VectorCfrOptions {
   onProgress?: (iteration: number, seconds: number) => void
   /** Test hook: called after every terminal evaluation (copies nothing; read only). */
   probe?: (info: TerminalProbe) => void
+  /**
+   * Carry on from a saved run. `iterations` stays the total to reach, not the
+   * number still to do. Seed and game options must be the ones saved; the
+   * result is then bit for bit what the unbroken run gives. `seconds` counts
+   * this process only.
+   */
+  resume?: VectorCfrSnapshot
+  /** Called with a copy of the full training state every `snapshotEvery` iterations and at the end. */
+  onSnapshot?: (snapshot: VectorCfrSnapshot) => void
+  snapshotEvery?: number
 }
 
 export interface TerminalProbe {
@@ -448,8 +459,12 @@ export function trainVectorCfr(options: HoldemOptions, opts: VectorCfrOptions): 
     }
   }
 
-  const prepareDeal = (): void => {
-    // Partial Fisher-Yates for five cards.
+  /**
+   * Partial Fisher-Yates for five cards. The deck keeps its order between
+   * iterations, so the board depends on every draw before it: a resumed run
+   * replays them all through here.
+   */
+  const dealBoard = (): void => {
     for (let i = 0; i < 5; i++) {
       const j = i + Math.floor(rng() * (DECK_SIZE - i))
       const t = deck[i]
@@ -457,6 +472,10 @@ export function trainVectorCfr(options: HoldemOptions, opts: VectorCfrOptions): 
       deck[j] = t
       board[i] = deck[i]
     }
+  }
+
+  const prepareDeal = (): void => {
+    dealBoard()
     const dead = new Uint8Array(DECK_SIZE)
     for (const card of board) dead[card] = 1
     aliveCount = 0
@@ -525,6 +544,45 @@ export function trainVectorCfr(options: HoldemOptions, opts: VectorCfrOptions): 
   const maxIterations = opts.iterations ?? Infinity
   const maxSeconds = opts.seconds ?? Infinity
   if (!Number.isFinite(maxIterations) && !Number.isFinite(maxSeconds)) throw new Error('Give iterations or seconds')
+  if (opts.snapshotEvery !== undefined && !(Number.isInteger(opts.snapshotEvery) && opts.snapshotEvery > 0)) {
+    throw new Error('snapshotEvery must be a positive whole number')
+  }
+
+  if (opts.resume) {
+    const saved = opts.resume
+    if (saved.seed !== opts.seed) throw new Error(`Saved run used seed ${saved.seed}, not ${opts.seed}`)
+    const { stack, buckets: savedBuckets, betCap } = saved.options
+    if (stack !== options.stack || savedBuckets !== buckets || betCap !== options.betCap) {
+      throw new Error(`Saved run is for another game: ${JSON.stringify(saved.options)}`)
+    }
+    if (saved.iteration > maxIterations) {
+      throw new Error(`Saved run is already at ${saved.iteration} iterations, past ${maxIterations}`)
+    }
+    for (let slot = 0; slot < saved.keys.length; slot++) {
+      keyToSlot.set(saved.keys[slot], slot)
+      slotKeys.push(saved.keys[slot])
+      slotActions.push(saved.actions[slot])
+      regrets.push(Float64Array.from(saved.regrets[slot]))
+      sums.push(Float64Array.from(saved.sums[slot]))
+      visits.push(saved.visits[slot])
+      lastVisit.push(0)
+    }
+    for (let i = 0; i < saved.iteration; i++) dealBoard()
+    iteration = saved.iteration
+    stamp = 2 * iteration
+  }
+
+  const snapshot = (): VectorCfrSnapshot => ({
+    options: { stack: options.stack, buckets, betCap: options.betCap },
+    seed: opts.seed,
+    iteration,
+    keys: [...slotKeys],
+    actions: [...slotActions],
+    visits: [...visits],
+    regrets: regrets.map((row) => row.slice()),
+    sums: sums.map((row) => row.slice()),
+  })
+  let snapshotAt = -1
   while (iteration < maxIterations && (Date.now() - started) / 1000 < maxSeconds) {
     iteration++
     weight = iteration
@@ -538,7 +596,12 @@ export function trainVectorCfr(options: HoldemOptions, opts: VectorCfrOptions): 
       walk(root, hero, rootReachOpp, rootReachHero, rootOut, 0, 0)
     }
     if (opts.onProgress && iteration % 10 === 0) opts.onProgress(iteration, (Date.now() - started) / 1000)
+    if (opts.onSnapshot && opts.snapshotEvery && iteration % opts.snapshotEvery === 0) {
+      opts.onSnapshot(snapshot())
+      snapshotAt = iteration
+    }
   }
+  if (opts.onSnapshot && snapshotAt !== iteration) opts.onSnapshot(snapshot())
 
   const strategy = new Map<string, number[]>()
   const visitMap = new Map<string, number>()
