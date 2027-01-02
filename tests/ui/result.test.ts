@@ -27,6 +27,8 @@ describe('the end of a hand', () => {
     expect(out.rows.map((r) => r.id)).toEqual(['b', 'me'])
     expect(out.rows[0].title).toMatch(/three/i)
     expect(out.pots).toEqual([])
+    expect(out.winning?.hand).toBe('Three kings')
+    expect(out.winning?.cards).toEqual(out.rows[0].best)
   })
 
   it('shows no cards when everyone else folded', () => {

@@ -54,6 +54,8 @@ this layer hasn't needed rework since the milestones in the v1 plan.
   anyone who left steaming already tilted, and after every hand saves each rival's public stats (VPIP, PFR,
   fold-to-bet, river bluffs seen at showdown), your net against them, their read on you, and how hot
   they'll arrive next time. Pass-and-play and Quick Play have no rivals.
+- `saved-game.ts`: the table in progress, saved under `poker.game` after every move (cards, deck, bots' mood and reads,
+  rivals, log) and reopened when the app starts. Cleared when the game is settled.
 - `tour.ts`: the World Tour, saved under `poker.tour` (the old `poker.career` season save is dropped on load).
   Nine casino cities from Lisbon ($100) to Sydney ($10,000), each a six-handed tournament with its own buy-in,
   rivals and difficulty. The top three are paid 50/30/20 of a purse above the money bought in, so 1st pays at

@@ -11,6 +11,7 @@ import { risingBlinds } from '../game/blinds'
 import { profileAtStrength, type TableStrength } from '../game/table-strength'
 import { blindLevel, levelForHandsCompleted, type TournamentStructure } from '../game/tournament'
 import type { RivalSession } from '../game/rivals'
+import type { SavedTable } from '../game/saved-game'
 import { createRng, shuffle } from '../utils/random'
 import { readEnum, writeString } from '../utils/storage'
 import { HandLogger, appendHand, mixByKind, type HandRecord } from '../review/log'
@@ -72,6 +73,9 @@ export interface GameConfigOptions {
   hints?: boolean
 }
 
+/** The settings of a saved table. Its rivals are saved apart (`SavedTable.rivals`). */
+export type SavedConfig = Omit<GameConfigOptions, 'rivals'>
+
 /** What the table can tell you about the decision in front of you, from the hint line. */
 export interface Hint {
   /** The solve's mix in words, where a solve covers the spot. */
@@ -115,7 +119,7 @@ export interface SessionStats {
  * right profile already plays like. RandomBot never sat here — hands against
  * it stop being readable.
  */
-function buildTable(options: GameConfigOptions): {
+function buildTable(options: GameConfigOptions, saved?: SavedTable<SavedConfig>): {
   engine: HoldemEngine
   agents: Record<string, Agent>
   humanIds: string[]
@@ -137,15 +141,17 @@ function buildTable(options: GameConfigOptions): {
     }
   })
 
-  const engine = new HoldemEngine(players, {
-    smallBlind: options.smallBlind,
-    bigBlind: options.bigBlind,
-    ante: options.ante,
-  })
+  const engine = saved
+    ? HoldemEngine.resume(saved.engine)
+    : new HoldemEngine(players, {
+        smallBlind: options.smallBlind,
+        bigBlind: options.bigBlind,
+        ante: options.ante,
+      })
 
   const humanIds = players.slice(0, humanCount).map((p) => p.id)
   const agents: Record<string, Agent> = {}
-  const opponentModel = new OpponentModel()
+  const opponentModel = saved ? OpponentModel.fromJSON(saved.reads) : new OpponentModel()
   const tableRng = createRng()
   const archetypes = [...CAST]
   shuffle(archetypes, tableRng)
@@ -154,12 +160,14 @@ function buildTable(options: GameConfigOptions): {
 
   players.slice(humanCount).forEach((p, i) => {
     const bot = new PsychBot(
-      cast?.[i]?.profile ??
+      saved?.bots[i].profile ??
+        cast?.[i]?.profile ??
         profileAtStrength(randomizeProfile(archetypes[i % archetypes.length], tableRng), options.strength ?? 'hard'),
       options.startingStack,
       createRng(),
       opponentModel,
     )
+    if (saved) bot.remember(saved.bots[i].memory)
     agents[p.id] = bot
     bots.push(bot)
     botSeats.push({ id: p.id, bot })
@@ -170,7 +178,15 @@ function buildTable(options: GameConfigOptions): {
   return { engine, agents, humanIds, opponentModel, bots, botSeats }
 }
 
-export function useHoldemGame(options: GameConfigOptions) {
+/**
+ * `saved` reopens a table exactly as it was left; `onSave` is handed the table
+ * after every move, so closing the app costs nothing.
+ */
+export function useHoldemGame(
+  options: GameConfigOptions,
+  saved?: SavedTable<SavedConfig>,
+  onSave?: (table: SavedTable<SavedConfig>) => void,
+) {
   const hasStartedRef = useRef(false)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   /**
@@ -181,7 +197,7 @@ export function useHoldemGame(options: GameConfigOptions) {
    */
   const turboRef = useRef<false | 'hand' | 'turn'>(false)
 
-  const [{ engine, agents, humanIds, opponentModel, bots, botSeats }] = useState(() => buildTable(options))
+  const [{ engine, agents, humanIds, opponentModel, bots, botSeats }] = useState(() => buildTable(options, saved))
   /** Solo play never gates — there's only ever one person holding the device. */
   const soloHumanId = humanIds.length === 1 ? humanIds[0] : null
   /**
@@ -190,7 +206,9 @@ export function useHoldemGame(options: GameConfigOptions) {
    * table's solve once it loads, so each of the human's decisions is logged
    * next to what the solve does in that spot.
    */
-  const [logger] = useState(() => (soloHumanId ? new HandLogger(soloHumanId) : null))
+  const [logger] = useState(() =>
+    !soloHumanId ? null : saved?.logger ? HandLogger.resume(soloHumanId, saved.logger) : new HandLogger(soloHumanId),
+  )
   const solvedRef = useRef<Fundamentals | null>(null)
   /**
    * A professional is asked about each of the human's decisions only while a
@@ -202,9 +220,9 @@ export function useHoldemGame(options: GameConfigOptions) {
   /** Flips once the solve has landed, so a hint worked out before it is worked out again with it. */
   const [solveReady, setSolveReady] = useState(false)
   /** The hand just finished, for the hand review. Cleared when the next one is dealt. */
-  const [lastHand, setLastHand] = useState<HandRecord | null>(null)
+  const [lastHand, setLastHand] = useState<HandRecord | null>(saved?.lastHand ?? null)
 
-  const [state, setState] = useState<GameState | null>(null)
+  const [state, setState] = useState<GameState | null>(() => (saved ? { ...engine.state } : null))
   const [speed, setSpeedState] = useState<Speed>(() => readEnum('poker.speed', ['slow', 'normal', 'fast'] as const, 'normal'))
   const [paused, setPaused] = useState(false)
   const [autoNextHand, setAutoNextHandState] = useState(
@@ -212,7 +230,9 @@ export function useHoldemGame(options: GameConfigOptions) {
   )
   /** Non-null while the board is being dealt; nobody may act during it. */
   const [dealingStreet, setDealingStreet] = useState<Street | null>(null)
-  const [session, setSession] = useState<SessionStats>({ handsPlayed: 0, netByPlayer: {}, biggestPot: 0 })
+  const [session, setSession] = useState<SessionStats>(
+    saved?.session ?? { handsPlayed: 0, netByPlayer: {}, biggestPot: 0 },
+  )
   /**
    * The running max survives in a ref rather than folding into `session`
    * directly because it has to accumulate across hands while everything
@@ -220,7 +240,9 @@ export function useHoldemGame(options: GameConfigOptions) {
    * in state too would mean reading the previous state to update it, inside
    * a setter that also needs the engine's fresh numbers.
    */
-  const biggestPotRef = useRef(0)
+  const biggestPotRef = useRef(saved?.session.biggestPot ?? 0)
+  /** What the last save held beside the table itself. */
+  const keptRef = useRef({ lastHand, session })
   /**
    * Which human's cards and controls are currently exposed on screen, in a
    * pass-and-play game. Only meaningful when there's more than one human —
@@ -262,6 +284,20 @@ export function useHoldemGame(options: GameConfigOptions) {
     }
   }, [engine, agents])
 
+  const save = useCallback(() => {
+    if (!onSave) return
+    const { rivals, ...config } = options
+    onSave({
+      config,
+      engine: engine.toJSON(),
+      bots: bots.map((bot) => ({ profile: bot.profile, memory: bot.memory })),
+      reads: opponentModel.toJSON(),
+      rivals: rivals?.toJSON(),
+      logger: logger?.toJSON() ?? null,
+      ...keptRef.current,
+    })
+  }, [onSave, options, engine, bots, opponentModel, logger])
+
   const commit = useCallback(() => {
     setState({ ...engine.state })
     if (!engine.state.handInProgress) {
@@ -278,7 +314,7 @@ export function useHoldemGame(options: GameConfigOptions) {
       for (const result of engine.state.lastResults) {
         biggestPotRef.current = Math.max(biggestPotRef.current, result.potAmount)
       }
-      setSession({
+      const session: SessionStats = {
         handsPlayed: engine.state.handNumber,
         biggestPot: biggestPotRef.current,
         netByPlayer: Object.fromEntries(
@@ -287,9 +323,12 @@ export function useHoldemGame(options: GameConfigOptions) {
             return [id, (player?.stack ?? options.startingStack) - options.startingStack]
           }),
         ),
-      })
+      }
+      setSession(session)
+      keptRef.current = { lastHand: record ?? null, session }
     }
-  }, [engine, humanIds, options.startingStack, options.rivals, reportResults, opponentModel, botSeats, logger])
+    save()
+  }, [save, engine, humanIds, options.startingStack, options.rivals, reportResults, opponentModel, botSeats, logger])
 
   /**
    * Hands every bot the solved strategy once its trained depths download.
@@ -390,6 +429,7 @@ export function useHoldemGame(options: GameConfigOptions) {
       engine.setBlinds(risingBlinds({ smallBlind, bigBlind, ante }, level))
     }
     setLastHand(null)
+    keptRef.current = { ...keptRef.current, lastHand: null }
     engine.startHand()
     logger?.startHand(engine.state)
     commit()
@@ -447,8 +487,9 @@ export function useHoldemGame(options: GameConfigOptions) {
   useEffect(() => {
     if (hasStartedRef.current) return
     hasStartedRef.current = true
-    startHand()
-  }, [startHand])
+    // A reopened table goes on from where it was; only a new one is dealt.
+    if (!engine.state.handNumber) startHand()
+  }, [startHand, engine])
 
   // Hold the table while the board is dealt, then release it.
   useEffect(() => {

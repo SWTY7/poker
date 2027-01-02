@@ -20,7 +20,7 @@ interface RailProps extends RailInput {
 }
 
 /** Where everything sits along the rail, in pixels. */
-function measure(w: number, hasFold: boolean, raiseCount: number) {
+function measure(w: number, hasFold: boolean, raiseCount: number, baseLabel: string) {
   const narrow = w < NARROW
   const pad = narrow ? 6 : 7
   const foldW = hasFold ? (narrow ? w * 0.177 : w * 0.13) : 0
@@ -28,9 +28,11 @@ function measure(w: number, hasFold: boolean, raiseCount: number) {
   const baseW = raiseCount === 0 ? w - pad - baseLeft : narrow ? w * 0.423 : w * 0.215
   const from = baseLeft + baseW + (narrow ? 14 : w * 0.04)
   const to = w - (narrow ? 26 : 60)
-  const raiseW = narrow ? w * 0.4 : w * 0.27
-  // The plain action stays readable to the left of a raise.
-  const labelW = narrow ? w * 0.2 : w * 0.17
+  const raiseW = narrow ? Math.max(100, w * 0.29) : w * 0.27
+  // The plain action stays readable to the left of a raise. On a phone Fold
+  // steps aside meanwhile, so nearly the whole rail is the amount.
+  const labelLeft = narrow ? pad + 4 : baseLeft
+  const labelW = narrow ? Math.min(w * 0.3, 14 + baseLabel.length * 8.5) : w * 0.17
   const foldKnob = narrow ? w * 0.26 : w * 0.16
   return {
     narrow,
@@ -42,10 +44,11 @@ function measure(w: number, hasFold: boolean, raiseCount: number) {
     from,
     to,
     raiseW,
+    labelLeft,
     labelW,
     foldKnob,
     fold: pad + foldKnob / 2,
-    raiseMin: baseLeft + labelW + raiseW / 2 + 4,
+    raiseMin: labelLeft + labelW + raiseW / 2 + 4,
     raiseMax: w - pad - raiseW / 2,
     // Under the finger the scale starts a little before its first tick.
     gripFrom: baseLeft + baseW * (narrow ? 0.88 : 1),
@@ -83,7 +86,7 @@ export function Rail({ onAction, unit, ...input }: RailProps) {
   const [width, setWidth] = useState(1000)
   const rail = useRef<HTMLDivElement>(null)
   const blockedUntil = useRef(0)
-  const drag = useRef<{ start: number; offset: number; moved: boolean; id: number } | null>(null)
+  const drag = useRef<{ start: number; offset: number; moved: boolean; id: number; whole: boolean } | null>(null)
 
   useLayoutEffect(() => {
     const el = rail.current
@@ -99,7 +102,9 @@ export function Rail({ onAction, unit, ...input }: RailProps) {
     blockedUntil.current = performance.now() + PRESS_GUARD_MS
   }, [])
 
-  const g: Geometry = measure(width, fold !== null, raises.length)
+  const g: Geometry = measure(width, fold !== null, raises.length, base.label)
+  // A phone's raise scale runs the whole way from the plain action to the far end.
+  const wide = g.narrow && raises.length > 1
   const go = useCallback((next: RailMove | null | undefined) => {
     if (!next) return
     setMove(next)
@@ -121,12 +126,23 @@ export function Rail({ onAction, unit, ...input }: RailProps) {
   const centre = (m: RailMove): number => {
     if (m.zone === 'fold') return g.fold
     if (m.zone === 'base') return g.base
-    const tick = g.from + (g.to - g.from) * shareOf(m, raises, input.maxRaiseTo)
+    const share = shareOf(m, raises, input.maxRaiseTo)
+    if (wide) return g.raiseMin + (g.raiseMax - g.raiseMin) * share
+    const tick = g.from + (g.to - g.from) * share
     return Math.min(Math.max(tick, g.raiseMin), g.raiseMax)
   }
 
-  /** The stop under a finger at `x`. */
-  const moveAt = (x: number): RailMove => {
+  /**
+   * The stop under a finger at `x`. `whole`: the knob was already on a raise
+   * when the finger came down, so the amount follows the knob along the whole
+   * scale. Coming from the plain action, the scale starts where that one ends.
+   */
+  const moveAt = (x: number, whole: boolean): RailMove => {
+    if (whole) {
+      if (x < g.raiseMin - 36) return base
+      const share = Math.min(1, Math.max(0, (x - g.raiseMin) / (g.raiseMax - g.raiseMin)))
+      return raises[Math.round(share * (raises.length - 1))]
+    }
     if (fold && x < (g.fold + g.base) / 2 - (g.narrow ? 0 : width * 0.02)) return fold
     if (raises.length === 0 || x < g.gripFrom) return base
     if (raises.length === 1) return x > (g.gripFrom + g.to) / 2 ? raises[0] : base
@@ -139,14 +155,15 @@ export function Rail({ onAction, unit, ...input }: RailProps) {
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 || drag.current) return
     const x = localX(e)
+    const whole = wide && move.zone === 'raise'
     const onKnob = (e.target as HTMLElement).closest('.rail-knob')
     if (onKnob) {
-      drag.current = { start: x, offset: centre(move) - x, moved: false, id: e.pointerId }
+      drag.current = { start: x, offset: centre(move) - x, moved: false, id: e.pointerId, whole }
     } else {
       // A tap on Fold, the amount or the scale only brings the knob there.
-      drag.current = { start: x, offset: 0, moved: true, id: e.pointerId }
+      drag.current = { start: x, offset: 0, moved: true, id: e.pointerId, whole }
       rail.current?.setPointerCapture?.(e.pointerId)
-      go(moveAt(x))
+      go(moveAt(x, whole))
       setDragX(x)
     }
   }
@@ -162,7 +179,8 @@ export function Rail({ onAction, unit, ...input }: RailProps) {
     // Grabbing the knob off-centre must not keep the far end out of reach.
     const at = x + d.offset * Math.max(0, 1 - Math.abs(x - d.start) / 80)
     setDragX(at)
-    const next = moveAt(at)
+    const next = moveAt(at, d.whole)
+    if (next.zone !== 'raise') d.whole = false
     if (next.zone !== move.zone || next.amount !== move.amount || next.type !== move.type) go(next)
   }
   const onPointerEnd = (e: React.PointerEvent) => {
@@ -220,6 +238,8 @@ export function Rail({ onAction, unit, ...input }: RailProps) {
   const knobW = move.zone === 'fold' ? g.foldKnob : move.zone === 'base' ? g.baseW : g.raiseW
   const limits = move.zone === 'raise' ? [g.raiseMin, g.raiseMax] : [g.pad + knobW / 2, width - g.pad - knobW / 2]
   const at = dragX === null ? centre(move) : Math.min(Math.max(dragX, limits[0]), Math.max(limits[0], limits[1]))
+  const spread = wide && move.zone === 'raise'
+  const scale = spread ? [g.raiseMin - knobW / 2 + 12, g.raiseMax + knobW / 2 - 14] : [g.from, g.to]
   const split = g.narrow && move.zone === 'raise' ? /^(\D+) ([\d,]+)$/.exec(move.label) : null
   const label = armed ? 'Press again: all in' : move.label
   const hint =
@@ -229,7 +249,7 @@ export function Rail({ onAction, unit, ...input }: RailProps) {
     <div className={`rail-box${g.narrow ? ' rail-narrow' : ''}`} data-zone={move.zone}>
       <div className="rail-marks num" aria-hidden="true">
         {railMarks(model, g.narrow).map((m) => (
-          <span key={m.at} style={{ left: g.from + (g.to - g.from) * m.at }}>
+          <span key={m.at} style={{ left: scale[0] + (scale[1] - scale[0]) * m.at }}>
             {m.label}
           </span>
         ))}
@@ -254,7 +274,7 @@ export function Rail({ onAction, unit, ...input }: RailProps) {
           aria-valuetext={label}
           onChange={(e) => go(stops[Number(e.target.value)])}
         />
-        {fold && move.zone !== 'fold' && (
+        {fold && move.zone !== 'fold' && !spread && (
           <span className="rail-label" style={{ left: g.narrow ? g.pad : 0, width: g.foldW }} aria-hidden="true">
             Fold
           </span>
@@ -264,7 +284,7 @@ export function Rail({ onAction, unit, ...input }: RailProps) {
             className="rail-label num"
             style={
               move.zone === 'raise'
-                ? { left: g.baseLeft, width: g.labelW }
+                ? { left: g.labelLeft, width: g.labelW }
                 : { left: g.baseLeft + (g.narrow ? g.baseW * 0.25 : 0), width: g.baseW * (g.narrow ? 0.75 : 1) }
             }
             aria-hidden="true"
@@ -275,9 +295,9 @@ export function Rail({ onAction, unit, ...input }: RailProps) {
         {raises.length > 0 && (
           <span className="rail-ticks" aria-hidden="true">
             {Array.from({ length: raises.length === 1 ? 1 : TICKS }, (_, i) => {
-              const x = raises.length === 1 ? g.to : g.from + ((g.to - g.from) * i) / (TICKS - 1)
+              const x = raises.length === 1 ? g.to : scale[0] + ((scale[1] - scale[0]) * i) / (TICKS - 1)
               const hidden = x > at - knobW / 2 - 8 && x < at + knobW / 2 + 8
-              const passed = move.zone === 'raise' && x < at
+              const passed = move.zone === 'raise' && !spread && x < at
               return <i key={i} data-tall={i % 8 === 0 || undefined} style={{ left: x, opacity: hidden || passed ? 0 : 1 }} />
             })}
           </span>

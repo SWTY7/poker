@@ -248,23 +248,65 @@
 [data-bet='below'] .seat-cards {
   left: calc(100% + 14px);
 }
-.dealer {
+.marks {
+  display: inline-flex;
+  gap: 3px;
+}
+/* The dealer's disc is solid; the blinds are quieter, so the three never look alike. */
+.mark {
   display: inline-grid;
   place-items: center;
-  width: 26px;
+  min-width: 26px;
   height: 26px;
-  border-radius: 50%;
-  background: var(--text);
-  color: var(--bg);
-  font-size: 14px;
+  padding: 0 5px;
+  border-radius: 13px;
+  background: var(--lift);
+  color: var(--text);
+  font-size: 13px;
   font-weight: 700;
   line-height: 1;
+  box-shadow: inset 0 0 0 1.5px var(--tick);
 }
-.seat-face .dealer {
+.mark-d {
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: none;
+}
+.seat-face .marks {
   position: absolute;
-  right: -4px;
+  right: -8px;
   bottom: -4px;
+  border-radius: 13px;
+  background: var(--bg);
   box-shadow: 0 0 0 3px var(--bg);
+}
+/* The end of a hand: the five cards that won stand out. */
+.card-lit {
+  outline: 3px solid var(--green-text);
+  outline-offset: 1px;
+}
+.card-unlit {
+  opacity: 0.38;
+}
+.result,
+.end-hand {
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.4px;
+  line-height: 1.2;
+  color: var(--green-text);
+  text-wrap: balance;
+}
+.end-hand {
+  margin-top: 8px;
+  font-size: 28px;
+}
+.seat-winner .seat-name,
+.ring-hero-won .have strong {
+  padding: 2px 11px;
+  border-radius: 14px;
+  background: var(--green);
+  color: #fff;
 }
 .ring-middle {
   position: absolute;
@@ -500,6 +542,7 @@
   background: var(--track);
   font-size: 16px;
   font-weight: 600;
+  white-space: nowrap;
 }
 .rail-type input {
   width: 150px;
@@ -982,20 +1025,42 @@
   .seat:has(.seat-cards) .face {
     visibility: hidden;
   }
-  .seat:has(.seat-cards) .dealer {
-    top: -8px;
-    right: -18px;
+  .seat:has(.seat-cards) .marks {
+    top: -10px;
+    right: -20px;
     z-index: 1;
   }
   .seat-winner .seat-name {
-    color: var(--green-text);
+    padding: 2px 9px;
   }
-  .seat-face .dealer {
+  .seat-winner .seat-cards {
+    --w: 42px;
+  }
+  .seat-winner:has(.seat-cards) .marks {
+    top: -14px;
+    right: -30px;
+  }
+  .seat-face .marks {
     top: -4px;
     bottom: auto;
-    right: -6px;
-    width: 24px;
+    right: -10px;
+  }
+  .mark {
+    min-width: 24px;
     height: 24px;
+    font-size: 12px;
+  }
+  .result {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    font-size: 21px;
+    text-align: center;
+  }
+  [data-sides='2'] .result {
+    grid-row: 5;
+  }
+  .end-hand {
+    font-size: 23px;
   }
   .ring-middle {
     display: contents;

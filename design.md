@@ -29,6 +29,7 @@ Tokens live in `src/styles/quiet.css`. Use the variables; don't write colours in
 ## The slider
 - Left to fold, right to raise, press to play. Moving it never plays anything.
 - It starts on Check or Call, so the usual decision is one press. Fold shows only when there is a bet to call.
+- On a phone, once the knob is on a raise, Fold steps aside and the amount uses nearly the whole rail.
 - Presses are ignored for 250ms after it appears or is let go. Calling all-in asks for a second press.
 - Arithmetic in `src/ui/slider.ts` (tested), the control in `src/ui/Rail.tsx`. It works by touch, mouse, keyboard and screen reader.
 
@@ -39,6 +40,8 @@ Tokens live in `src/styles/quiet.css`. Use the variables; don't write colours in
 - One clear action per screen, in green. The rest are quiet pills or text.
 - More detail is one press away, never open by default.
 - Results never cover the board or the cards.
+- The end of a hand says who won and with what, in both views; the winning five cards are outlined in green and the rest step back.
+- D, SB and BB are marked at the seats in Table view, and by your own chips in Hand view.
 - Every player is visible in Table view, on a phone too.
 - Things that can be pressed look pressable. No icon whose meaning isn't obvious.
 - Few words, in plain English.

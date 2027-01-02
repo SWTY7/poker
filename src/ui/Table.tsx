@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { ActionType, GameState } from '../poker/game-state'
 import { getLegalActions, maxRaiseTargetAmount, minRaiseTargetAmount } from '../poker/betting'
 import { totalPot } from '../poker/pot'
-import { positionLabels, POSITION_NAMES } from '../poker/position'
+import { positionLabels, POSITION_NAMES, seatMarks } from '../poker/position'
 import { cardToString } from '../poker/card'
 import { estimateHandOdds } from '../poker/equity'
 import { currentHandName } from '../poker/hand-name'
@@ -107,7 +107,6 @@ export function Table(props: TableProps) {
   const me = state.players.find((p) => p.id === props.activeHumanId)
   const current = state.handInProgress ? state.players[state.currentPlayerIndex] : undefined
   const positions = positionLabels(state)
-  const dealerId = state.players[state.dealerIndex]?.id
   // The one person playing is "You"; around a shared device everyone keeps their name.
   const youId = isSolo ? (props.humanIds[0] ?? null) : null
 
@@ -129,6 +128,9 @@ export function Table(props: TableProps) {
     return () => clearTimeout(id)
   }, [showdown, state.handNumber])
   const settled = over && (!showdown || settledHand === state.handNumber)
+
+  // Nobody is marked as the winner before the result is said.
+  const told = settled ? outcome : null
 
   // Keyed by the cards themselves: the state object changes with every action.
   const holeKey = me?.holeCards.map(cardToString).join('') ?? ''
@@ -198,6 +200,7 @@ export function Table(props: TableProps) {
     .filter((p) => p.id !== me?.id && !(needsReveal && p.id === current?.id))
     .map((p) => {
       const did = over ? undefined : lastActionThisStreet(state.handLog, p, state.street, state.currentBet)
+      const row = told?.rows.find((r) => r.id === p.id)
       const shown = state.street === 'showdown' && !p.folded && !outcome?.folded
       return {
         id: p.id,
@@ -205,11 +208,11 @@ export function Table(props: TableProps) {
         stack: p.stack,
         bet: over ? 0 : p.betThisStreet,
         note: did === 'Check' ? 'Checks' : undefined,
-        status: p.isEliminated ? 'Out' : p.folded ? 'Folded' : p.isAllIn && !over ? 'All in' : undefined,
-        dim: p.folded || p.isEliminated || (over && !outcome?.winnerIds.has(p.id)),
+        status: p.isEliminated && !row ? 'Out' : p.folded ? 'Folded' : p.isAllIn && !over ? 'All in' : row?.kind,
+        dim: p.folded || (p.isEliminated && !shown) || Boolean(told && !told.winnerIds.has(p.id)),
         acting: !paused && p.id === current?.id,
-        dealer: p.id === dealerId,
-        winner: outcome?.winnerIds.has(p.id),
+        marks: seatMarks(state, p.id),
+        winner: told?.winnerIds.has(p.id),
         cards: shown ? p.holeCards : undefined,
       }
     })
@@ -281,6 +284,7 @@ export function Table(props: TableProps) {
             board={state.communityCards}
             pot={`Pot ${chips(pot)}`}
             seats={seats}
+            result={told && (told.winning ?? (told.folded ? { hand: 'Everyone else folded', cards: state.communityCards } : null))}
             hero={
               heroPlayer
                 ? {
@@ -297,7 +301,8 @@ export function Table(props: TableProps) {
                           : `${isSolo ? 'You have' : `${heroPlayer.name} has`} ${chips(heroPlayer.stack)}`,
                     bet: over ? 0 : heroPlayer.betThisStreet,
                     dim: heroPlayer.folded,
-                    dealer: heroPlayer.id === dealerId,
+                    marks: seatMarks(state, heroPlayer.id),
+                    winner: told?.winnerIds.has(heroPlayer.id),
                     extras,
                   }
                 : null

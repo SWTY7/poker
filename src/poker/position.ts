@@ -102,3 +102,21 @@ export function positionLabels(state: GameState): Map<string, PositionLabel> {
 
   return labels
 }
+
+/** What is marked at the table itself: the dealer and the two blinds. */
+export type SeatMark = 'D' | 'SB' | 'BB'
+
+export const MARK_NAMES: Record<SeatMark, string> = { D: 'Dealer', SB: 'Small blind', BB: 'Big blind' }
+
+/** The marks in front of a player. Heads-up the dealer is the small blind too, so they have both. */
+export function seatMarks(
+  state: Pick<GameState, 'dealerIndex' | 'smallBlindIndex' | 'bigBlindIndex'> & { players: { id: string }[] },
+  id: string,
+): SeatMark[] {
+  const at = (i: number) => state.players[i]?.id === id
+  const marks: SeatMark[] = []
+  if (at(state.dealerIndex)) marks.push('D')
+  if (at(state.smallBlindIndex)) marks.push('SB')
+  if (at(state.bigBlindIndex)) marks.push('BB')
+  return marks
+}

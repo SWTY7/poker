@@ -21,6 +21,14 @@ export function writeString(key: string, value: string): void {
   }
 }
 
+export function removeKey(key: string): void {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    // ignore
+  }
+}
+
 export function readJSON<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key)

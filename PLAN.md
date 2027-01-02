@@ -1,5 +1,9 @@
 # Plan
 
+## Table fixes (2027-01-02, branch `claude/exciting-gauss-uqcv8w`)
+- [x] Wider raise slider on phones, D/SB/BB marks, clearer end of a hand, full Start over, resume after closing the app
+- [ ] Try them on a real iPhone
+
 ## Quiet: a new design for the whole app (2026-12-31, branch `claude/quiet-design-ewc33d`)
 sunwoo picked B "Quiet" of six directions: one design, light and dark, old themes removed. One session, no fan-out. Rules in `design.md`.
 It replaces the older look work below: the "UI redesign" list, "Realistic table" Lane A and the table UI fixes are closed.
