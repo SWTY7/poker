@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Home } from './ui/Home'
 import { HomeGame } from './ui/HomeGame'
 import { Setup } from './ui/Setup'
@@ -22,7 +22,7 @@ import { Table } from './ui/Table'
 import { money } from './ui/parts'
 import { placeOnLeaving } from './ui/result'
 import { useHoldemGame } from './ui/useHoldemGame'
-import type { GameConfigOptions } from './ui/useHoldemGame'
+import type { GameConfigOptions, SavedConfig } from './ui/useHoldemGame'
 import {
   applyBuyIn,
   canAffordBuyIn,
@@ -44,12 +44,15 @@ import {
 } from './game/tournament'
 import { profileAfterTableExit } from './game/mode'
 import { profileAtStrength } from './game/table-strength'
-import { RivalSession, loadRivals, planTable, saveRivals, type SeatPlan } from './game/rivals'
+import { RivalSession, emptyRivals, loadRivals, planTable, saveRivals, type SeatPlan } from './game/rivals'
+import { clearSavedGame, loadSavedGame, saveGame, type SavedTable } from './game/saved-game'
+import { clearReview } from './review/log'
 import { createRng } from './utils/random'
 import {
   FIELD_SIZE,
   cityById,
   loadTour,
+  newTour,
   planEvent,
   prizeFor,
   purseFor,
@@ -89,7 +92,7 @@ type Screen =
   | { kind: 'cash-setup' }
   | { kind: 'quick-setup' }
   | { kind: 'seating'; config: GameConfigOptions; entry: CashEntry | TournamentGameEntry; seats: SeatPlan[]; title: string; detail: string }
-  | { kind: 'game'; config: GameConfigOptions; entry: GameEntry }
+  | { kind: 'game'; config: GameConfigOptions; entry: GameEntry; saved?: SavedTable<SavedConfig> }
   | { kind: 'results'; outcome: TournamentOutcome }
   | { kind: 'tour' }
   | { kind: 'home-game' }
@@ -118,6 +121,8 @@ interface TournamentExitPayload {
 interface GameScreenProps {
   config: GameConfigOptions
   entry: GameEntry
+  /** Set when this table was left open and is being picked up again. */
+  saved?: SavedTable<SavedConfig>
   onTableExit: (finalStack: number, handsPlayed: number, biggestPot: number) => void
   onTournamentExit: (payload: TournamentExitPayload) => void
 }
@@ -129,8 +134,9 @@ interface GameScreenProps {
  * a tournament's doesn't — a bust or a quit is the only outcome the profile
  * ever sees.
  */
-function GameScreen({ config, entry, onTableExit, onTournamentExit }: GameScreenProps) {
-  const game = useHoldemGame(config)
+function GameScreen({ config, entry, saved, onTableExit, onTournamentExit }: GameScreenProps) {
+  const onSave = useCallback((table: SavedTable<SavedConfig>) => saveGame(entry, table), [entry])
+  const game = useHoldemGame(config, saved, onSave)
   const reportedRef = useRef(false)
 
   // A tournament ending on its own (down to one seat) has no button press to
@@ -233,6 +239,33 @@ function GameScreen({ config, entry, onTableExit, onTournamentExit }: GameScreen
   )
 }
 
+/** The table that was open when the app was closed, ready to go on. */
+function savedScreen(): Extract<Screen, { kind: 'game' }> | null {
+  const game = loadSavedGame<SavedConfig, GameEntry>()
+  if (!game) return null
+  const { config, rivals } = game.table
+  return {
+    kind: 'game',
+    config: rivals ? { ...config, rivals: RivalSession.resume(loadRivals(), rivals, saveRivals) } : config,
+    entry: game.entry,
+    saved: game.table,
+  }
+}
+
+/** A saved table that can't be opened must not keep the app from opening. */
+class TableGuard extends Component<{ onBroken: () => void; children: ReactNode }, { broken: boolean }> {
+  state = { broken: false }
+  static getDerivedStateFromError() {
+    return { broken: true }
+  }
+  componentDidCatch() {
+    this.props.onBroken()
+  }
+  render() {
+    return this.state.broken ? null : this.props.children
+  }
+}
+
 function App() {
   const [profile, setProfile] = useState<Profile>(() => loadProfile())
   // A shared link (.../?room=1234) opens straight onto joining that room.
@@ -240,22 +273,28 @@ function App() {
     const code = new URLSearchParams(location.search).get('room')
     return code && isRoomCode(code) ? code : null
   })
-  const [screen, setScreen] = useState<Screen>(() => (linkedRoom ? { kind: 'home-join', code: linkedRoom } : { kind: 'lobby' }))
+  const [screen, setScreen] = useState<Screen>(() => 
+    linkedRoom ? { kind: 'home-join', code: linkedRoom } : (savedScreen() ?? { kind: 'lobby' }),
+  )
   const [pendingNearby, setPendingNearby] = useState<HostSetup | null>(null)
   const [tour, setTour] = useState<TourData>(() => loadTour())
   useEffect(() => {
     saveTour(tour)
   }, [tour])
 
-  // The bankroll is the one thing in this app that has to survive a closed
-  // tab, so every change to it is written straight through rather than only
-  // on the way out — a crash mid-session should lose at most the hand in
-  // progress, not the last several buy-ins.
+  // The bankroll has to survive a closed tab, so every change to it is
+  // written straight through. The table in progress is saved on its own
+  // (game/saved-game.ts).
   useEffect(() => {
     saveProfile(profile)
   }, [profile])
 
   const goLobby = () => setScreen({ kind: 'lobby' })
+  /** Settled, or thrown away: there is nothing to come back to. */
+  const closeTable = () => {
+    clearSavedGame()
+    goLobby()
+  }
   const goHomeGame = () => setScreen({ kind: 'home-game' })
 
   // The room you were hosting: is it still there, and how many are seated? Asked of the server whenever a screen that offers it opens.
@@ -399,6 +438,24 @@ function App() {
       const entry = screen.entry
       setProfile((p) => profileAfterTableExit(p, entry, { finalStack, handsPlayed, biggestPot }))
     }
+    closeTable()
+  }
+
+  /** The table broke: the buy-in comes back. */
+  const handleBrokenTable = () => {
+    if (screen.kind === 'game') {
+      const { buyIn } = screen.entry
+      setProfile((p) => ({ ...p, bankroll: p.bankroll + buyIn }))
+    }
+    closeTable()
+  }
+
+  const handleStartOver = () => {
+    clearSavedGame()
+    clearReview()
+    saveRivals(emptyRivals())
+    setTour(newTour())
+    setProfile(defaultProfile())
     goLobby()
   }
 
@@ -407,6 +464,7 @@ function App() {
       goLobby()
       return
     }
+    clearSavedGame()
     const entry = screen.entry
     const finish = payload.standings.find((s) => s.playerId === payload.humanId)?.position ?? entry.fieldSize
     const city = cityById(entry.cityId)
@@ -470,7 +528,8 @@ function App() {
           onJoin={() => setScreen({ kind: 'home-join', code: '' })}
           onNearby={() => setScreen({ kind: 'nearby-intro' })}
           onResumeNearby={handleResumeNearby}
-          onBack={goLobby}
+          // A shared link opens the app here, past a table that may still be open.
+          onBack={() => setScreen(savedScreen() ?? { kind: 'lobby' })}
         />
       )
     case 'cash-setup':
@@ -544,12 +603,15 @@ function App() {
       )
     case 'game':
       return (
-        <GameScreen
-          config={screen.config}
-          entry={screen.entry}
-          onTableExit={handleTableExit}
-          onTournamentExit={handleTournamentExit}
-        />
+        <TableGuard onBroken={handleBrokenTable}>
+          <GameScreen
+            config={screen.config}
+            entry={screen.entry}
+            saved={screen.saved}
+            onTableExit={handleTableExit}
+            onTournamentExit={handleTournamentExit}
+          />
+        </TableGuard>
       )
     case 'results':
       return (
@@ -558,7 +620,7 @@ function App() {
     case 'your-play':
       return <YourPlay profile={profile} onBack={goLobby} />
     case 'settings':
-      return <SettingsScreen onResetProfile={() => setProfile(defaultProfile())} onBack={goLobby} />
+      return <SettingsScreen onStartOver={handleStartOver} onBack={goLobby} />
   }
 }
 

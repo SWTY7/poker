@@ -22,6 +22,11 @@ export class Deck {
     return card
   }
 
+  /** The cards still to come, next one first. `fromCards` turns them back into the same deck. */
+  toJSON(): Card[] {
+    return [...this.cards].reverse()
+  }
+
   get remaining(): number {
     return this.cards.length
   }

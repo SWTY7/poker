@@ -11,6 +11,7 @@ import {
   type Command,
   type HomeConfig,
 } from '../../home/table'
+import { seatMarks } from '../../poker/position'
 import { risingBlinds } from '../../game/blinds'
 import { readEnum, writeString } from '../../utils/storage'
 import { Face } from '../Face'
@@ -236,10 +237,10 @@ export function HomeTable(props: HomeTableProps) {
               ? 'All in'
               : away
                 ? 'Offline'
-                : undefined,
+                : outcome?.rows.find((r) => r.id === p.id)?.kind,
         dim: (p.folded && !over) || p.isEliminated || (over && !outcome?.winnerIds.has(p.id)),
         acting: p.id === actor?.id,
-        dealer: view.players[view.dealerIndex]?.id === p.id,
+        marks: seatMarks(view, p.id),
         winner: outcome?.winnerIds.has(p.id),
         cards: view.revealed.includes(p.id) && p.holeCards.length === 2 ? p.holeCards : undefined,
       }
@@ -269,6 +270,7 @@ export function HomeTable(props: HomeTableProps) {
           board={online ? view.board : null}
           pot={`Pot ${chips(over ? view.lastResults.reduce((s, r) => s + r.potAmount, 0) : potTotal(view))}`}
           seats={seats}
+          result={outcome?.winning}
           hero={
             me
               ? {
@@ -277,7 +279,8 @@ export function HomeTable(props: HomeTableProps) {
                   label: me.isEliminated ? (look === 'hand' ? 'You’re out' : 'Out') : me.isAllIn && !over ? 'All in' : `${look === 'hand' ? 'You have ' : ''}${chips(me.stack)}`,
                   bet: over ? 0 : me.betThisStreet,
                   dim: me.folded && !over,
-                  dealer: view.players[view.dealerIndex]?.id === me.id,
+                  marks: seatMarks(view, me.id),
+                  winner: outcome?.winnerIds.has(me.id),
                   extras: mine && takeBack && (
                     <button type="button" className="pill" onClick={() => send({ type: 'undo' })}>
                       {takeBack}

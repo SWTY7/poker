@@ -355,6 +355,14 @@ export interface TableHooks {
   botSeats: { id: string; bot: PsychBot }[]
 }
 
+/** A session in progress, for saving the table it belongs to. */
+export interface SavedRivalSession {
+  plan: SeatPlan[]
+  startingStack: number
+  lastHand: number
+  worst: [string, number][]
+}
+
 /**
  * The glue between a live table and the saved rivals: hands the table what
  * the rivals remember when it's built, and works out what they learned after
@@ -373,6 +381,8 @@ export class RivalSession {
   /** The worst thing that happened to each rival this session at your hands, 0..1. */
   private worst = new Map<string, number>()
   private readonly persist?: (data: RivalsData) => void
+  /** The table was saved and reopened: what the rivals knew and felt came back with it. */
+  private resumed = false
 
   /** `persist` is handed the updated data after every hand (the app saves it; tests needn't). */
   constructor(data: RivalsData, plan: SeatPlan[], startingStack: number, persist?: (data: RivalsData) => void) {
@@ -380,6 +390,18 @@ export class RivalSession {
     this.plan = plan
     this.startingStack = startingStack
     this.persist = persist
+  }
+
+  toJSON(): SavedRivalSession {
+    return { plan: this.plan, startingStack: this.startingStack, lastHand: this.lastHand, worst: [...this.worst] }
+  }
+
+  static resume(data: RivalsData, saved: SavedRivalSession, persist?: (data: RivalsData) => void): RivalSession {
+    const session = new RivalSession(data, saved.plan, saved.startingStack, persist)
+    session.lastHand = saved.lastHand
+    session.worst = new Map(saved.worst)
+    session.resumed = true
+    return session
   }
 
   /** Names and characters for the bot seats, in seat order. */
@@ -403,7 +425,7 @@ export class RivalSession {
       const seat = this.plan[i]
       if (seat?.kind === 'rival') this.seatToRival.set(id, seat.rival)
     })
-    if (humanIds.length !== 1) return
+    if (this.resumed || humanIds.length !== 1) return
     const heroId = humanIds[0]
 
     const reads = [...this.seatToRival.values()]

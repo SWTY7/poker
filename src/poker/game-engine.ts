@@ -1,3 +1,4 @@
+import type { Card } from './card'
 import { Deck } from './deck'
 import { compareHandValues, evaluateBestHand } from './hand-evaluator'
 import { createPlayer } from './player'
@@ -11,6 +12,9 @@ export interface PlayerSetup {
   name: string
   stack: number
 }
+
+/** A table as plain JSON, the cards still in the deck included. */
+export type SavedEngine = Omit<GameState, 'deck'> & { deck: Card[] }
 
 export class HoldemEngine {
   state: GameState
@@ -39,6 +43,17 @@ export class HoldemEngine {
       deck: new Deck(rng),
       eliminationOrder: [],
     }
+  }
+
+  toJSON(): SavedEngine {
+    return structuredClone({ ...this.state, deck: this.state.deck.toJSON() })
+  }
+
+  /** The same table again, mid-hand or between hands. */
+  static resume(saved: SavedEngine, rng?: Rng): HoldemEngine {
+    const engine = new HoldemEngine(saved.players, saved.config, rng)
+    engine.state = { ...structuredClone(saved), deck: Deck.fromCards(saved.deck) }
+    return engine
   }
 
   private nonEliminatedCount(): number {

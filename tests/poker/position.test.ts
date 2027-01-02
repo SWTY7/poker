@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { HoldemEngine } from '../../src/poker/game-engine'
-import { positionLabels } from '../../src/poker/position'
+import { positionLabels, seatMarks } from '../../src/poker/position'
 
 function engineWith(count: number): HoldemEngine {
   const players = Array.from({ length: count }, (_, i) => ({ id: `p${i}`, name: `P${i}`, stack: 1000 }))
@@ -53,5 +53,16 @@ describe('positionLabels', () => {
     const labels = positionLabels(engine.state)
     expect(labels.size).toBe(5)
     expect(labels.has('p3')).toBe(false)
+  })
+})
+
+describe('seat marks', () => {
+  const players = ['a', 'b', 'c'].map((id) => ({ id }))
+  it('marks the dealer and both blinds', () => {
+    const state = { players, dealerIndex: 0, smallBlindIndex: 1, bigBlindIndex: 2 }
+    expect(players.map((p) => seatMarks(state, p.id))).toEqual([['D'], ['SB'], ['BB']])
+  })
+  it('gives the heads-up dealer the small blind too', () => {
+    expect(seatMarks({ players, dealerIndex: 0, smallBlindIndex: 0, bigBlindIndex: 1 }, 'a')).toEqual(['D', 'SB'])
   })
 })

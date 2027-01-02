@@ -35,6 +35,7 @@ export function HandEnd({
       <div className="end-top">
         <div>
           <h1 className={outcome.headline.length > 15 ? 'end-long' : undefined}>{outcome.headline}</h1>
+          {outcome.winning && <p className="end-hand">{outcome.winning.hand}</p>}
           {outcome.folded && <p className="muted end-how">Everyone else folded</p>}
           {outcome.pots.map((line) => (
             <p key={line} className="muted end-how">
@@ -44,7 +45,7 @@ export function HandEnd({
         </div>
         {board.length > 0 && (
           <div className="end-board">
-            <CardRow cards={board} label="Board" still />
+            <CardRow cards={board} label="Board" still lit={outcome.winning?.cards} />
           </div>
         )}
       </div>

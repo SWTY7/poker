@@ -19,11 +19,22 @@ export function cardName(card: PlayingCard): string {
 }
 
 /** One card, sized by the `--w` of whatever holds it. `index` staggers the deal. */
-export function Card({ card, index = 0, still = false }: { card: PlayingCard; index?: number; still?: boolean }) {
+export function Card({
+  card,
+  index = 0,
+  still = false,
+  lit,
+}: {
+  card: PlayingCard
+  index?: number
+  still?: boolean
+  /** At the end of a hand: part of the winning five, or not. */
+  lit?: boolean
+}) {
   const rank = displayRank(card.rank)
   return (
     <svg
-      className={`card${isRedSuit(card.suit) ? ' card-red' : ''}${still ? '' : ' card-in'}`}
+      className={`card${isRedSuit(card.suit) ? ' card-red' : ''}${still ? '' : ' card-in'}${lit === undefined ? '' : lit ? ' card-lit' : ' card-unlit'}`}
       style={{ '--i': index } as React.CSSProperties}
       viewBox="0 0 250 350"
       role="img"
@@ -47,6 +58,7 @@ export function CardRow({
   cards,
   slots = 0,
   still,
+  lit,
   label,
   className = '',
 }: {
@@ -54,13 +66,15 @@ export function CardRow({
   /** Pads with empty places up to this many. */
   slots?: number
   still?: boolean
+  /** The winning cards: these stand out and the rest step back. */
+  lit?: PlayingCard[]
   label?: string
   className?: string
 }) {
   return (
     <span className={`cards ${className}`} role="group" aria-label={label}>
       {cards.map((c, i) => (
-        <Card key={c.rank + c.suit} card={c} index={i > 2 && cards.length < 5 ? 0 : i} still={still} />
+        <Card key={c.rank + c.suit} card={c} index={i > 2 && cards.length < 5 ? 0 : i} still={still} lit={lit?.some((l) => l.rank === c.rank && l.suit === c.suit)} />
       ))}
       {Array.from({ length: Math.max(0, slots - cards.length) }, (_, i) => (
         <CardSlot key={`slot${i}`} />

@@ -1,7 +1,7 @@
 import type { Card } from '../poker/card'
 import type { GameState } from '../poker/game-state'
 import { combinations, compareHandValues, evaluateFiveCardHand, type HandValue } from '../poker/hand-evaluator'
-import { describeHandValue } from '../poker/hand-name'
+import { CATEGORY_LABEL, describeHandValue } from '../poker/hand-name'
 import { chips } from './slider'
 
 /** The five cards that count, best card first, and what they make. */
@@ -36,6 +36,8 @@ export interface ResultRow {
   best: Card[]
   title: string
   detail?: string
+  /** Just the kind of hand: "Two pair". */
+  kind: string
   /** Chips won in contested pots. */
   won: number
   /** Chips nobody could call, handed back. */
@@ -52,6 +54,8 @@ export interface HandOutcome {
   /** Nobody called, so no cards were shown. */
   folded: boolean
   winnerIds: Set<string>
+  /** What the winner in the headline won with. Null when no cards were shown. */
+  winning: { hand: string; cards: Card[] } | null
 }
 
 const list = (names: string[]) =>
@@ -127,6 +131,7 @@ export function handOutcome(state: EndState, meId: string | null): HandOutcome |
             best: best?.cards ?? p.holeCards,
             title: name.title,
             detail: name.detail,
+            kind: best ? CATEGORY_LABEL[best.value.category] : '',
             won: won.get(p.id) ?? 0,
             returned: returned.get(p.id) ?? 0,
             value: best?.value,
@@ -135,7 +140,15 @@ export function handOutcome(state: EndState, meId: string | null): HandOutcome |
         .sort((a, b) => (a.value && b.value ? compareHandValues(b.value, a.value) : 0) || Number(b.id === meId) - Number(a.id === meId))
         .map(({ value: _value, ...row }) => row)
 
-  return { headline, pots: lines, rows, folded, winnerIds: new Set(won.keys()) }
+  // The headline names one winner, or everyone in a split; light the cards of the same people.
+  const named = main.winnerIds.length > 1 && !shared ? main.winnerIds : [mine > 0 ? meId! : winners[0]?.[0]]
+  const best = rows.filter((r) => named.includes(r.id) && r.title)
+  const winning =
+    best.length > 0
+      ? { hand: best[0].detail ? `${best[0].title}, ${best[0].detail}` : best[0].title, cards: best.flatMap((r) => r.best) }
+      : null
+
+  return { headline, pots: lines, rows, folded, winnerIds: new Set(won.keys()), winning }
 }
 
 function fromDealer(state: EndState, ids: string[]): string[] {

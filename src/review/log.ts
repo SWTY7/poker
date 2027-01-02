@@ -119,20 +119,28 @@ export function mixByKind(mix: WeightedAction[]): KindMix | undefined {
   return { fold: byKind.fold / total, passive: byKind.passive / total, aggressive: byKind.aggressive / total }
 }
 
+interface OpenHand {
+  position: PositionLabel | null
+  players: number
+  bigBlind: number
+  startStack: number
+  cards: string[]
+  decisions: LoggedDecision[]
+}
+
+/** A logger in the middle of a sitting, for saving the table. */
+export interface SavedLogger {
+  session: string
+  current: OpenHand | null
+}
+
 /**
  * Follows one human seat through a sitting and turns each hand into a
  * `HandRecord`. Three calls from the table: when a hand is dealt, before each
  * of the human's actions is applied, and when the hand is over.
  */
 export class HandLogger {
-  private current: {
-    position: PositionLabel | null
-    players: number
-    bigBlind: number
-    startStack: number
-    cards: string[]
-    decisions: LoggedDecision[]
-  } | null = null
+  private current: OpenHand | null = null
 
   readonly player: string
   readonly session: string
@@ -140,6 +148,16 @@ export class HandLogger {
   constructor(player: string, session: string = newSessionId()) {
     this.player = player
     this.session = session
+  }
+
+  toJSON(): SavedLogger {
+    return structuredClone({ session: this.session, current: this.current })
+  }
+
+  static resume(player: string, saved: SavedLogger): HandLogger {
+    const logger = new HandLogger(player, saved.session)
+    logger.current = structuredClone(saved.current)
+    return logger
   }
 
   startHand(state: GameState): void {

@@ -6,7 +6,7 @@ import { Sheet } from './Sheet'
 
 const SPEEDS = ['slow', 'normal', 'fast'] as const
 
-export function SettingsScreen({ onResetProfile, onBack }: { onResetProfile: () => void; onBack: () => void }) {
+export function SettingsScreen({ onStartOver, onBack }: { onStartOver: () => void; onBack: () => void }) {
   const [mode, setModeState] = useState<ModeChoice>(loadMode)
   const [speed, setSpeed] = useState(() => readEnum('poker.speed', SPEEDS, 'normal'))
   const [resetting, setResetting] = useState(false)
@@ -35,7 +35,7 @@ export function SettingsScreen({ onResetProfile, onBack }: { onResetProfile: () 
           }}
         />
       </Field>
-      <LinkRow label="Start over" note="Back to a fresh bankroll and record" onClick={() => setResetting(true)} />
+      <LinkRow label="Start over" note="Everything back to the first day" onClick={() => setResetting(true)} />
       <p className="muted page-note">Everything is kept on this device only.</p>
       {resetting && (
         <Sheet
@@ -46,18 +46,15 @@ export function SettingsScreen({ onResetProfile, onBack }: { onResetProfile: () 
             <button
               type="button"
               className="btn btn-danger"
-              onClick={() => {
-                onResetProfile()
-                setResetting(false)
-              }}
+              onClick={onStartOver}
             >
               Start over
             </button>
           }
         >
           <p>
-            This wipes your bankroll and your record of games. Your World Tour cities, what you know about the other players, and
-            your hand history stay.
+            This wipes your bankroll, your record, your World Tour cities, your hand history, and what you and the other players
+            know about each other. Your settings stay.
           </p>
         </Sheet>
       )}

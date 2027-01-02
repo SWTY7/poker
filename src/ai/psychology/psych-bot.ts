@@ -275,6 +275,14 @@ export interface DecisionInfo {
   margin: number | null
 }
 
+/** What a bot carries from one decision or hand to the next, for saving a table in progress. */
+export interface BotMemory {
+  session: SessionState
+  tilt: number
+  lastEquity: number
+  committedThisHand: boolean
+}
+
 export class PsychBot implements Agent {
   readonly profile: PsychProfile
   private rng: Rng
@@ -299,6 +307,23 @@ export class PsychBot implements Agent {
   /** Current emotional state, for tests and for a future tell in the UI. */
   get tiltLevel(): number {
     return this.tilt
+  }
+
+  get memory(): BotMemory {
+    return {
+      session: { ...this.session },
+      tilt: this.tilt,
+      lastEquity: this.lastEquity,
+      committedThisHand: this.committedThisHand,
+    }
+  }
+
+  /** Picks up exactly where a saved table left off. */
+  remember(memory: BotMemory): void {
+    this.session = { ...memory.session }
+    this.tilt = memory.tilt
+    this.lastEquity = memory.lastEquity
+    this.committedThisHand = memory.committedThisHand
   }
 
   /**

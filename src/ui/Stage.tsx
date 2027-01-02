@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Card as PlayingCard } from '../poker/card'
+import { MARK_NAMES, type SeatMark } from '../poker/position'
 import { CardBack, CardRow, CardSlot } from './Card'
 import { Face } from './Face'
 import { chips } from './slider'
@@ -19,7 +20,7 @@ export interface StageSeat {
   status?: string
   dim: boolean
   acting: boolean
-  dealer: boolean
+  marks: SeatMark[]
   winner?: boolean
   cards?: PlayingCard[]
 }
@@ -29,9 +30,10 @@ export interface StageHero {
   /** Null: nothing shown. 'back': face down until revealed. */
   cards: PlayingCard[] | 'back' | null
   label: ReactNode
+  winner?: boolean
   bet: number
   dim: boolean
-  dealer: boolean
+  marks: SeatMark[]
   extras?: ReactNode
 }
 
@@ -43,7 +45,23 @@ interface StageProps {
   pot: ReactNode
   hero: StageHero | null
   seats: StageSeat[]
+  /** The hand is decided: what won it, and the cards that did. */
+  result?: { hand: string; cards: PlayingCard[] } | null
   children?: ReactNode
+}
+
+/** Dealer, small blind, big blind: the same small disc wherever a player is shown. */
+function Marks({ of }: { of: SeatMark[] }) {
+  if (of.length === 0) return null
+  return (
+    <span className="marks">
+      {of.map((m) => (
+        <span key={m} className={`mark mark-${m.toLowerCase()}`} role="img" aria-label={MARK_NAMES[m]} title={MARK_NAMES[m]}>
+          {m}
+        </span>
+      ))}
+    </span>
+  )
 }
 
 /** How many seats go up the left side, across the top and down the right, on a tall screen. */
@@ -90,7 +108,7 @@ function seatAngles(n: number): number[] {
  * puts everyone around it. Purely presentational: the solo table and the home
  * game both fill it.
  */
-export function Stage({ view, say, board, pot, hero, seats, children }: StageProps) {
+export function Stage({ view, say, board, pot, hero, seats, result, children }: StageProps) {
   const heroCards = hero && (
     <div className={`hero${hero.dim ? ' hero-dim' : ''}`}>
       {hero.cards === 'back' ? (
@@ -99,7 +117,7 @@ export function Stage({ view, say, board, pot, hero, seats, children }: StagePro
           <CardBack />
         </span>
       ) : hero.cards && hero.cards.length > 0 ? (
-        <CardRow cards={hero.cards} label="Your cards" />
+        <CardRow cards={hero.cards} label="Your cards" lit={hero.dim ? undefined : result?.cards} />
       ) : hero.cards ? (
         <span className="cards" aria-hidden="true">
           <CardSlot />
@@ -120,10 +138,10 @@ export function Stage({ view, say, board, pot, hero, seats, children }: StagePro
     <>
       {board && (
         <div className="board">
-          <CardRow cards={board} slots={5} label="Board" />
+          <CardRow cards={board} slots={5} label="Board" lit={result?.cards} />
         </div>
       )}
-      <p className="pot muted">{pot}</p>
+      {result ? <p className="result">{result.hand}</p> : <p className="pot muted">{pot}</p>}
     </>
   )
 
@@ -140,6 +158,7 @@ export function Stage({ view, say, board, pot, hero, seats, children }: StagePro
           {hero && (
             <div className="have">
               <span className="muted">{hero.label}</span>
+              <Marks of={hero.marks} />
               {hero.extras && <span className="have-extras">{hero.extras}</span>}
             </div>
           )}
@@ -180,11 +199,7 @@ export function Stage({ view, say, board, pot, hero, seats, children }: StagePro
             >
               <span className="seat-face">
                 <Face name={s.name} />
-                {s.dealer && (
-                  <span className="dealer" role="img" aria-label="Dealer" title="Dealer">
-                    D
-                  </span>
-                )}
+                <Marks of={s.marks} />
                 {s.bet > 0 ? (
                   <span className="seat-bet" aria-label={`Bet ${chips(s.bet)}`}>
                     {chips(s.bet)}
@@ -194,7 +209,7 @@ export function Stage({ view, say, board, pot, hero, seats, children }: StagePro
                 ) : null}
                 {s.cards && s.cards.length > 0 && (
                   <span className="seat-cards">
-                    <CardRow cards={s.cards} label={`${s.name}'s cards`} />
+                    <CardRow cards={s.cards} label={`${s.name}'s cards`} lit={result?.cards} />
                   </span>
                 )}
               </span>
@@ -210,16 +225,12 @@ export function Stage({ view, say, board, pot, hero, seats, children }: StagePro
         </div>
       </div>
       {hero && (
-        <div className="ring-hero">
+        <div className={`ring-hero${hero.winner ? ' ring-hero-won' : ''}`}>
           {heroCards}
           <div className="have">
             <strong>
               {hero.name}
-              {hero.dealer && (
-                <span className="dealer" role="img" aria-label="Dealer" title="Dealer">
-                  D
-                </span>
-              )}
+              <Marks of={hero.marks} />
             </strong>
             <span className="muted">{hero.label}</span>
             {hero.bet > 0 && <span className="have-bet">{chips(hero.bet)}</span>}
